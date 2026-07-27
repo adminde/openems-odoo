@@ -207,8 +207,9 @@ class Device(models.Model):
             'oros-demo': 'demo',
             'oros-system': 'system',
         }.get(vals.get('producttype', 'oros-system'), 'system')
-        last = self.search([], order='name_number desc', limit=1)
-        return f'{prefix}{(last.name_number + 1) if last and last.name_number > 0 else 0}'
+        last = self.search_read(fields=["name_number"], order='name_number desc', limit=1)
+        name_number = last[0].get("name_number", 0) + 1 if len(last) > 0 else 0
+        return f'{prefix}{name_number}'
 
     @api.model
     def _generate_unique_setup_password(self):
