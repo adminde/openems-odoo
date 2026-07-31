@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import _, models
 from odoo.models import BaseModel
 
 OEM = "openems.oem"
