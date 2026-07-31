@@ -23,64 +23,30 @@ class Device(models.Model):
     monitoring_url = fields.Char(
         "Online-Monitoring", compute="_compute_monitoring_url", store=False
     )
-    stock_production_lot_id = fields.Many2one("stock.lot")
+
     first_setup_protocol_date = fields.Datetime(
         "First Setup Protocol Date", compute="_compute_first_setup_protocol"
     )
     manual_setup_date = fields.Datetime("Manual Setup Date")
-    settings = fields.Json()
-
-    @api.depends("setup_protocol_ids", "manual_setup_date")
-    def _compute_first_setup_protocol(self):
-        for rec in self:
-            if rec.manual_setup_date:
-                rec.first_setup_protocol_date = rec.manual_setup_date
-            elif len(rec.setup_protocol_ids) > 0:
-                rec.first_setup_protocol_date = rec.setup_protocol_ids[
-                    (len(rec.setup_protocol_ids) - 1)
-                ]["create_date"]
-            else:
-                rec.first_setup_protocol_date = None
-
-    @api.depends("name")
-    def _compute_monitoring_url(self):
-        # Corrected the parameter key to 'edge_monitoring_url'
-        base_url = self.env["ir.config_parameter"].sudo().get_param("edge_monitoring_url", default='#')
-        for rec in self:
-            if isinstance(rec.name, str) and rec.name:
-                # Ensuring there is a '/' between base_url and rec.name if it's not already present
-                separator = '' if base_url.endswith('/') else '/'
-                rec.monitoring_url = base_url + separator + rec.name + "/live"
-            else:
-                rec.monitoring_url = base_url
 
     producttype = fields.Selection(
-        [
-            ("openems-edge", "OpenEMS Edge"),
-            ("oros-demo", "Usecase Demonstrator"),
-            ("oros-system", "OR/OS System"),
-        ],
-        "EMS Type",
+        selection="_compute_producttype_selection",
+        string="Product type",
         tracking=True,
-        default="oros-system",
     )
     emshardware = fields.Selection(
-        [
-            ("docker-edge", "Docker Edge"),
-            ("revpi-connect-4", "RevPi Connect 4"),
-            ("phoenix-contact-axc-f-3152", "Phoenix Contact AXC F 3152"),
-        ],
-        "EMS Hardware",
+        selection="_compute_emshardware_selection",
+        string="EMS Hardware",
         tracking=True,
     )
     oem = fields.Selection(
-        [
-            ("oros", "OROS ENERGY"),
-            ("openems", "OpenEMS"),
-        ],
-        "OEM Branding",
-        default="oros",
+        selection="_compute_oem_selection",
+        string="OEM Branding",
+        default=lambda self: self._compute_oem_default(),
     )
+
+    stock_production_lot_id = fields.Many2one("stock.lot")
+    settings = fields.Json()
 
     # Settings
     openems_config = fields.Text("OpenEMS Config Full")
@@ -112,7 +78,7 @@ class Device(models.Model):
     lastmessage = fields.Datetime("Last message")
     lastupdate = fields.Datetime("Last data update")
 
-    # Verknüpfungen
+    # Relations
     systemmessage_ids = fields.One2many(
         "openems.systemmessage", "device_id", string="System Messages"
     )
@@ -131,6 +97,69 @@ class Device(models.Model):
 
     # Helper fields
     name_number = fields.Integer(compute="_compute_name_number", store=True, index=True)
+
+    @api.depends("setup_protocol_ids", "manual_setup_date")
+    def _compute_first_setup_protocol(self):
+        for rec in self:
+            if rec.manual_setup_date:
+                rec.first_setup_protocol_date = rec.manual_setup_date
+            elif len(rec.setup_protocol_ids) > 0:
+                rec.first_setup_protocol_date = rec.setup_protocol_ids[
+                    (len(rec.setup_protocol_ids) - 1)
+                ]["create_date"]
+            else:
+                rec.first_setup_protocol_date = None
+
+    @api.depends("name")
+    def _compute_monitoring_url(self):
+        # Corrected the parameter key to 'edge_monitoring_url'
+        base_url = self.__get_config("edge_monitoring_url", default='#')
+        for rec in self:
+            if isinstance(rec.name, str) and rec.name:
+                # Ensuring there is a '/' between base_url and rec.name if it's not already present
+                separator = '' if base_url.endswith('/') else '/'
+                rec.monitoring_url = base_url + separator + rec.name + "/live"
+            else:
+                rec.monitoring_url = base_url
+
+    @api.constrains("oem", "producttype")
+    def _check_producttype_matches_oem(self):
+        # A Selection offers the union of all brands and cannot be narrowed per
+        # record, so the pair is only enforceable here. This has to be done,
+        # because the brand resolves mail templates and reports on it.
+        for rec in self:
+            # Without an OEM there is no brand to validate the pair against.
+            if not rec.oem or not rec.producttype:
+                continue
+            brand = self.__get_oem(rec.oem)
+            if rec.producttype not in dict(brand.product_types()):
+                raise ValidationError(
+                    _("Product type '%(type)s' does not belong to OEM '%(oem)s'.")
+                    % {"type": rec.producttype, "oem": rec.oem}
+                )
+
+    def _compute_producttype_selection(self):
+        return self._merge_oem_selections(brand.product_types() for brand in self.__get_oems())
+
+    def _compute_emshardware_selection(self):
+        return self._merge_oem_selections(brand.ems_hardware() for brand in self.__get_oems())
+
+    def _compute_emshardware_default(self):
+        return self._merge_oem_selections(brand.ems_hardware() for brand in self.__get_oems())
+
+    def _compute_oem_selection(self):
+        return [(brand._code, brand._label) for brand in self.__get_oems()]
+
+    def _compute_oem_default(self):
+        return self.__get_config("edge_oem", default="openems")
+
+    def _merge_oem_selections(self, oem):
+        # Codes are global, so two brands may offer the same one. The last label
+        # wins rather than the value appearing twice in the dropdown.
+        selection = {}
+        for values in oem:
+            selection.update(dict(values))
+        return list(selection.items())
 
     @api.depends("name")
     def _compute_name_number(self):
@@ -271,16 +300,33 @@ class Device(models.Model):
                     raise ValidationError(
                         _("The API key already exists and must be unique. Please choose a different API key."))
 
+    def __get_config(self, key, default=None):
+        return self.env["ir.config_parameter"].sudo().get_param(key, default=default)
+
+    def __get_oems(self):
+        """Every installed brand, ordered by code for stable selections."""
+        brands = []
+        for model_name in self.env.registry:
+            if not model_name.startswith("openems.oem."):
+                continue
+            brand = self.env[model_name]
+            if brand._code:
+                brands.append(brand)
+        return sorted(brands, key=lambda brand: brand._code)
+
+    def __get_oem(self, code):
+        return self.env[f"openems.oem.{code}"]
+
 
 class DeviceTag(models.Model):
     _name = "openems.device_tag"
-    _description = "OpenEMS Edge Device Tag"
+    _description = "OpenEMS Edge Tag"
     name = fields.Char(required=True)
 
 
 class DeviceUserRole(models.Model):
     _name = "openems.device_user_role"
-    _description = "OpenEMS Edge Device User Role"
+    _description = "OpenEMS Edge User Role"
     _sql_constraints = [
         (
             "device_user_uniq",
@@ -304,7 +350,7 @@ class DeviceUserRole(models.Model):
 
 class OpenemsConfigUpdate(models.Model):
     _name = "openems.openemsconfigupdate"
-    _description = "OpenEMS Edge Device Configuration Update"
+    _description = "OpenEMS Edge Configuration Update"
     _order = "create_date desc"
 
     device_id = fields.Many2one("openems.device", string="OpenEMS Edge",index=True)

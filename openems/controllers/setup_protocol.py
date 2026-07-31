@@ -26,10 +26,11 @@ class SetupProtocol(http.Controller):
             + setup_protocol_record[0]["create_date"].strftime("%d.%m.%Y")
             + ".pdf"
         )
-
-        data = request.env.ref(
-            "openems.action_openems_setup_protocol_report"
-        )._render_qweb_pdf([setupProtocolId])
+        oem = device_rec[0]['oem']
+        if not oem:
+            oem = self.__get_config("edge_oem", default="openems")
+        report = self.__get_report(oem, "action_setup_protocol_report", device_rec[0]["producttype"])
+        data = report._render_qweb_pdf([setupProtocolId])
         ibnPdf = request.env["ir.attachment"].create(
             {
                 "res_model": "openems.device",
@@ -40,29 +41,11 @@ class SetupProtocol(http.Controller):
             }
         )
 
-        templates = self.getTemplates(device_rec[0]['oem'], ibnPdf)
-
+        templates = self.__get_templates(oem, device_rec[0]['producttype'], ibnPdf)
         templates['installer'].send_mail(setupProtocolId)
         templates['customer'].send_mail(setupProtocolId)
 
         return {}
-
-    def getTemplates(self, oem: str, protocol):
-        templates = {'customer': None, 'installer': None}
-
-        templates['customer'] = request.env.ref(
-            "openems.setup_protocol_email_customer")
-        templates['installer'] = request.env.ref(
-            "openems.setup_protocol_email_installer")
-
-        logo = request.env.ref("openems.attachment_logo_openems")
-
-        templates['customer'].attachment_ids = [
-            (6, 0, [protocol.id, logo.id])]
-        templates['installer'].attachment_ids = [
-            (6, 0, [protocol.id, logo.id])]
-
-        return templates
 
     @http.route('/openems_backend/get_latest_setup_protocol', type='json', auth='user')
     def get_latest_setup_protocol(self, external_uid, edge_name):
@@ -75,7 +58,7 @@ class SetupProtocol(http.Controller):
         # search for device
         device_model = request.env['openems.device']
         device = device_model.with_user(user_rec[0]).search([('name', '=', edge_name)])
-        
+
         response = dict()
         if not len(device.setup_protocol_ids) > 0:
             return response
@@ -146,3 +129,35 @@ class SetupProtocol(http.Controller):
         response.update({"items": items})
 
         return response
+
+    @classmethod
+    def __get_report(cls, brand, product_type: str, name: str):
+        if not brand:
+            brand = cls.__get_config("edge_oem", default="openems")
+        oem = cls.__get_oem(brand)
+        return oem.report(name, product_type)
+
+    @classmethod
+    def __get_templates(cls, brand: str, product_type: str, protocol):
+        if not brand:
+            brand = cls.__get_config("edge_oem", default="openems")
+        oem = cls.__get_oem(brand)
+        templates = {
+            'customer': oem.mail_template("setup_protocol_email_customer", product_type),
+            'installer': oem.mail_template("setup_protocol_email_installer", product_type),
+        }
+
+        # The footer logo is a static module path, not an attachment - adding it
+        # here would make it a visible MIME part next to the PDF.
+        for template in templates.values():
+            template.attachment_ids = [(6, 0, [protocol.id])]
+
+        return templates
+
+    @classmethod
+    def __get_config(cls, key, default=None):
+        return request.env["ir.config_parameter"].sudo().get_param(key, default=default)
+
+    @classmethod
+    def __get_oem(cls, code):
+        return request.env[f"openems.oem.{code}"]

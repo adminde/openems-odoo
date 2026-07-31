@@ -22,7 +22,7 @@ class User(http.Controller):
         if password is None:
             password = "*****"
         # load template
-        template = self.getTemplate(oem)
+        template = self.__get_template(oem)
         # set mail values
         email_values = {
             'password': password
@@ -50,6 +50,16 @@ class User(http.Controller):
         user.write({"settings": json.dumps(_settings)})
         return {"status": "success", "settings": _settings}
 
-    def getTemplate(self, oem: str):
-        template = request.env.ref("openems.registration_email")
-        return template
+    @classmethod
+    def __get_template(cls, brand: str):
+        if not brand:
+            brand = cls.__get_config("edge_oem", default="openems")
+        return cls.__get_oem(brand).mail_template("registration_email")
+
+    @classmethod
+    def __get_config(cls, key, default=None):
+        return request.env["ir.config_parameter"].sudo().get_param(key, default=default)
+
+    @classmethod
+    def __get_oem(cls, code):
+        return request.env[f"openems.oem.{code}"]

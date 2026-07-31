@@ -26,6 +26,29 @@ class SetupProtocol(models.Model):
         default="setup-protocol",
     )
 
+    def action_print_setup_protocol(self):
+        # Resolved per record rather than bound in the view, so the printed
+        # layout follows the device's OEM.
+        self.ensure_one()
+        report = self.__get_report(
+            self.device_id.oem,
+            self.device_id.producttype,
+            "action_setup_protocol_report",
+        )
+        return report.report_action(self)
+
+    def __get_report(self, brand, product_type: str, name: str):
+        if not brand:
+            brand = self.__get_config("edge_oem", default="openems")
+        oem = self.__get_oem(brand)
+        return oem.report(name, product_type)
+
+    def __get_config(self, key, default=None):
+        return self.env["ir.config_parameter"].sudo().get_param(key, default=default)
+
+    def __get_oem(self, code):
+        return self.env[f"openems.oem.{code}"]
+
 
 class SetupProtocolProductionLot(models.Model):
     _name = "openems.setup_protocol_production_lot"
