@@ -57,5 +57,5 @@ class OpenemsOem(models.AbstractModel):
 
     def product_types(self) -> list[tuple[str, str]]:
         return [
-            ("openems-edge", "OpenEMS Edge"),
+            ("openems-edge", _("OpenEMS Edge")),
         ]
