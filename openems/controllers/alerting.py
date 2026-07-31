@@ -1,32 +1,36 @@
 import logging
-from datetime import  datetime
+from datetime import datetime
 from enum import Enum
 
 from odoo import http
 from odoo.http import request
-from typing import Optional, Tuple
 
 
 class SumState(Enum):
     FAULT = 0
     WARNING = 1
 
-class Message:
-    sentAt: datetime
-    edgeId: str
-    userLogins: list[str]
 
-    def __init__(self, sentAt: datetime, edgeId: str, userLogins : list[str]) -> None:
-        self.sentAt = sentAt
-        self.edgeId = edgeId
-        self.userLogins = userLogins
+class Message:
+    sent_at: datetime
+    edge_id: str
+    user_logins: list[str]
+
+    def __init__(self, sent_at: datetime, edge_id: str, user_logins: list[str]) -> None:
+        self.sent_at = sent_at
+        self.edge_id = edge_id
+        self.user_logins = user_logins
+
 
 class SumStateMessage(Message):
     state: SumState
 
-    def __init__(self, sentAt: datetime, edgeId: str, userLogins: list[str], state: SumState) -> None:
-        super().__init__(sentAt, edgeId, userLogins)
+    def __init__(
+        self, sent_at: datetime, edge_id: str, user_logins: list[str], state: SumState
+    ) -> None:
+        super().__init__(sent_at, edge_id, user_logins)
         self.state = state
+
 
 class Alerting(http.Controller):
     __logger = logging.getLogger("Alerting")
@@ -35,53 +39,68 @@ class Alerting(http.Controller):
     @http.route("/openems_backend/mail/alerting_sum_state", type="json", auth="user")
     def sum_state_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_sum_state_params(sentAt, params)
-        update_func = lambda role, at: { role.write({"sum_state_last_notification": at})}
 
         if len(msgs) == 0:
-            self.__logger.error("Scheduled SumState-Alerting-Mail without any recipients!!!")
-            return {"status": "error", "message": "No recipients for sum state alerting"}
+            self.__logger.error(
+                "Scheduled SumState-Alerting-Mail without any recipients!!!"
+            )
+            return {
+                "status": "error",
+                "message": "No recipients for sum state alerting",
+            }
 
         mails_sent = 0
         for msg in msgs:
-            template = self.__get_template(msg.edgeId, "alerting_sum_state")
-            mails_sent += self.__send_mails(template, msg, update_func)
+            template = self.__get_template(msg.edge_id, "alerting_sum_state")
+            mails_sent += self.__send_mails(
+                template, msg, self.__mark_sum_state_notified
+            )
 
         return {"status": "success", "mails_sent": mails_sent}
 
     @http.route("/openems_backend/mail/alerting_offline", type="json", auth="user")
     def offline_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_offline_params(sentAt, params)
-        update_func = lambda role, at: { role.write({"offline_last_notification": at})}
 
         if len(msgs) == 0:
-            self.__logger.error("Scheduled Offline-Alerting-Mail without any recipients!!!")
+            self.__logger.error(
+                "Scheduled Offline-Alerting-Mail without any recipients!!!"
+            )
             return {"status": "error", "message": "No recipients for offline alerting"}
 
         mails_sent = 0
 
         for msg in msgs:
-            template = self.__get_template(msg.edgeId, "alerting_offline")
-            mails_sent += self.__send_mails(template, msg, update_func)
+            template = self.__get_template(msg.edge_id, "alerting_offline")
+            mails_sent += self.__send_mails(template, msg, self.__mark_offline_notified)
 
         return {"status": "success", "mails_sent": mails_sent}
+
+    @staticmethod
+    def __mark_sum_state_notified(role, at) -> None:
+        role.write({"sum_state_last_notification": at})
+
+    @staticmethod
+    def __mark_offline_notified(role, at) -> None:
+        role.write({"offline_last_notification": at})
 
     def __get_offline_params(self, sentAt, params) -> list[Message]:
         msgs = list()
         sent = datetime.strptime(sentAt, self.__datetime_format)
         for param in params:
-            edgeId = param["edgeId"]
+            edge_id = param["edgeId"]
             recipients = param["recipients"]
-            msgs.append(Message(sent, edgeId, recipients));
+            msgs.append(Message(sent, edge_id, recipients))
         return msgs
 
     def __get_sum_state_params(self, sentAt, params) -> list[SumStateMessage]:
         msgs = list()
         sent = datetime.strptime(sentAt, self.__datetime_format)
         for param in params:
-            edgeId = param["edgeId"]
+            edge_id = param["edgeId"]
             recipients = param["recipients"]
             state = param["state"]
-            msgs.append(SumStateMessage(sent, edgeId, recipients, state));
+            msgs.append(SumStateMessage(sent, edge_id, recipients, state))
         return msgs
 
     def __get_template(self, device_id, name: str):
@@ -99,7 +118,7 @@ class Alerting(http.Controller):
     def __get_oem(code):
         return request.env[f"openems.oem.{code}"]
 
-    def __get_device_data(self, device_id) -> Tuple[Optional[str], Optional[str]]:
+    def __get_device_data(self, device_id) -> tuple[str | None, str | None]:
         if device_id:
             device = http.request.env["openems.device"].search_read(
                 [("name", "=", device_id)], ["oem", "producttype"]
@@ -107,26 +126,36 @@ class Alerting(http.Controller):
             if len(device) > 0:
                 return device[0]["oem"], device[0].get("producttype") or None
             self.__logger.warning(
-                f"No device with id '{device_id}' found, using fallback oem"
+                "No device with id '%s' found, using fallback oem", device_id
             )
         return None, None
 
     def __send_mails(self, template, msg: Message, update_func) -> int:
-        roles = http.request.env['openems.alerting'].search(
-            [('user_login','in', msg.userLogins),('device_id','=', msg.edgeId)]
+        roles = http.request.env["openems.alerting"].search(
+            [("user_login", "in", msg.user_logins), ("device_id", "=", msg.edge_id)]
         )
 
         if not roles or len(roles) == 0:
-            self.__logger.error(f"No AlertingSettings found for edgeId[{msg.edgeId}] and userLogins[{msg.userLogins}]!!!")
+            self.__logger.error(
+                "No AlertingSettings found for edgeId[%s] and userLogins[%s]!!!",
+                msg.edge_id,
+                msg.user_logins,
+            )
             return 0
 
         mails_sent = 0
         for role in roles:
             try:
                 template.send_mail(res_id=role.id)
-                update_func(role, msg.sentAt)
+                update_func(role, msg.sent_at)
                 mails_sent += 1
             except Exception as err:
-                template_name = getattr(template, 'name', template)
-                self.__logger.error(f"[{err}] Unable to send template[{template_name}] to edgeUser[user={role.id}, edge={msg.edgeId}]")
+                template_name = getattr(template, "name", template)
+                self.__logger.error(
+                    "[%s] Unable to send template[%s] to edgeUser[user=%s, edge=%s]",
+                    err,
+                    template_name,
+                    role.id,
+                    msg.edge_id,
+                )
         return mails_sent

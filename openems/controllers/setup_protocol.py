@@ -1,12 +1,22 @@
 import base64
+import logging
 
 from odoo import http
 from odoo.http import request
 
+_logger = logging.getLogger(__name__)
+
+ROUTE = "/openems_backend/send_setup_protocol_email"
+ROUTE_DEPRECATED = "/openems_backend/sendSetupProtocolEmail"
+
 
 class SetupProtocol(http.Controller):
-    @http.route("/openems_backend/sendSetupProtocolEmail", type="json", auth="user")
+    @http.route([ROUTE, ROUTE_DEPRECATED], type="json", auth="user")
     def index(self, setupProtocolId, edgeId):
+        if request.httprequest.path == ROUTE_DEPRECATED:
+            _logger.warning(
+                "Deprecated route %s called, use %s instead", ROUTE_DEPRECATED, ROUTE
+            )
         setup_protocol_model = request.env["openems.setup_protocol"]
         setup_protocol_record = setup_protocol_model.search_read(
             [("id", "=", setupProtocolId)]
@@ -26,12 +36,14 @@ class SetupProtocol(http.Controller):
             + setup_protocol_record[0]["create_date"].strftime("%d.%m.%Y")
             + ".pdf"
         )
-        oem = device_rec[0]['oem']
+        oem = device_rec[0]["oem"]
         if not oem:
             oem = self.__get_config("edge_oem", default="openems")
-        report = self.__get_report(oem, "action_setup_protocol_report", device_rec[0]["producttype"])
+        report = self.__get_report(
+            oem, "action_setup_protocol_report", device_rec[0]["producttype"]
+        )
         data = report._render_qweb_pdf([setupProtocolId])
-        ibnPdf = request.env["ir.attachment"].create(
+        ibn_pdf = request.env["ir.attachment"].create(
             {
                 "res_model": "openems.device",
                 "res_id": device_rec[0]["id"],
@@ -41,13 +53,13 @@ class SetupProtocol(http.Controller):
             }
         )
 
-        templates = self.__get_templates(oem, device_rec[0]['producttype'], ibnPdf)
-        templates['installer'].send_mail(setupProtocolId)
-        templates['customer'].send_mail(setupProtocolId)
+        templates = self.__get_templates(oem, device_rec[0]["producttype"], ibn_pdf)
+        templates["installer"].send_mail(setupProtocolId)
+        templates["customer"].send_mail(setupProtocolId)
 
         return {}
 
-    @http.route('/openems_backend/get_latest_setup_protocol', type='json', auth='user')
+    @http.route("/openems_backend/get_latest_setup_protocol", type="json", auth="user")
     def get_latest_setup_protocol(self, external_uid, edge_name):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
@@ -56,8 +68,10 @@ class SetupProtocol(http.Controller):
         )[0]
 
         # search for device
-        device_model = request.env['openems.device']
-        device = device_model.with_user(user_rec[0]).search([('name', '=', edge_name)])
+        device_model = request.env["openems.device"]
+        device = device_model.with_user(user_rec["id"]).search(
+            [("name", "=", edge_name)]
+        )
 
         response = dict()
         if not len(device.setup_protocol_ids) > 0:
@@ -67,65 +81,67 @@ class SetupProtocol(http.Controller):
 
         # build customer object
         customer = latest_protocol.customer_id
-        customer_values = dict({
-            "firstname": customer['firstname'],
-            "lastname": customer['lastname'],
-            "email": customer['email'],
-            "phone": customer['phone'],
-            "address": {
-                "street": customer['street'],
-                "city": customer['city'],
-                "zip": customer['zip'],
-                "country": customer['country_id']['name']
+        customer_values = dict(
+            {
+                "firstname": customer["firstname"],
+                "lastname": customer["lastname"],
+                "email": customer["email"],
+                "phone": customer["phone"],
+                "address": {
+                    "street": customer["street"],
+                    "city": customer["city"],
+                    "zip": customer["zip"],
+                    "country": customer["country_id"]["name"],
+                },
             }
-        })
+        )
 
         # check company for customer
-        customer_company = customer['commercial_company_name']
+        customer_company = customer["commercial_company_name"]
         if customer_company:
-            customer_values.update({
-                "company": {
-                    "name": customer['commercial_company_name']
-                }
-            })
+            customer_values.update(
+                {"company": {"name": customer["commercial_company_name"]}}
+            )
         response.update({"customer": customer_values})
 
         # check different location is available
-        location = latest_protocol['different_location_id']
+        location = latest_protocol["different_location_id"]
         if location:
-            location_values = dict({
-                "firstname": location['firstname'],
-                "lastname": location['lastname'],
-                "email": location['email'],
-                "phone": location['phone'],
-                "address": {
-                    "street": location['street'],
-                    "city": location['city'],
-                    "zip": location['zip'],
-                    "country": location['country_id']['name']
+            location_values = dict(
+                {
+                    "firstname": location["firstname"],
+                    "lastname": location["lastname"],
+                    "email": location["email"],
+                    "phone": location["phone"],
+                    "address": {
+                        "street": location["street"],
+                        "city": location["city"],
+                        "zip": location["zip"],
+                        "country": location["country_id"]["name"],
+                    },
                 }
-            })
+            )
 
             # check company for different location
-            different_location_company = location['commercial_company_name']
+            different_location_company = location["commercial_company_name"]
             if different_location_company:
-                location_values.update({
-                    "company": {
-                        "name": location['commercial_company_name']
-                    }
-                })
+                location_values.update(
+                    {"company": {"name": location["commercial_company_name"]}}
+                )
             response.update({"location": location_values})
 
         # build items object
         items = list()
         for item in latest_protocol.item_ids:
-            items.append({
-                "view": item['view'],
-                "field": item['field'],
-                "category": item['category'],
-                "name": item['name'],
-                "value": item['value']
-            })
+            items.append(
+                {
+                    "view": item["view"],
+                    "field": item["field"],
+                    "category": item["category"],
+                    "name": item["name"],
+                    "value": item["value"],
+                }
+            )
         response.update({"items": items})
 
         return response
@@ -143,8 +159,12 @@ class SetupProtocol(http.Controller):
             brand = cls.__get_config("edge_oem", default="openems")
         oem = cls.__get_oem(brand)
         templates = {
-            'customer': oem.mail_template("setup_protocol_email_customer", product_type),
-            'installer': oem.mail_template("setup_protocol_email_installer", product_type),
+            "customer": oem.mail_template(
+                "setup_protocol_email_customer", product_type
+            ),
+            "installer": oem.mail_template(
+                "setup_protocol_email_installer", product_type
+            ),
         }
 
         # The footer logo is a static module path, not an attachment - adding it

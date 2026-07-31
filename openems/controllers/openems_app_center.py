@@ -2,7 +2,6 @@ from odoo import http
 
 
 class AppCenter(http.Controller):
-
     @http.route("/openems_app_center/get_installed_apps", type="json", auth="user")
     def get_installed_apps(self, **kwargs):
         return {"installedApps": []}

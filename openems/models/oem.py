@@ -1,6 +1,5 @@
-from odoo import _, models
+from odoo import models
 from odoo.models import BaseModel
-from typing import List, Optional, Tuple
 
 OEM = "openems.oem"
 
@@ -13,13 +12,13 @@ class Oem(models.AbstractModel):
     env[f"openems.oem.{device.oem}"] - this model carries no code and is
     therefore not a brand itself.
     """
+
     _name = "openems.oem"
     _code = None
     _label = None
     _description = "OEM"
 
-
-    def product_types(self) -> List[Tuple[str, str]]:
+    def product_types(self) -> list[tuple[str, str]]:
         """Selection values a brand contributes to 'openems.device.producttype'.
 
         Codes are globally unique. A brand replaces this list; calling super()
@@ -27,19 +26,21 @@ class Oem(models.AbstractModel):
         """
         return []
 
-    def ems_hardware(self) -> List[Tuple[str, str]]:
+    def ems_hardware(self) -> list[tuple[str, str]]:
         """Selection values a brand contributes to 'openems.device.emshardware'."""
         return []
 
-    def mail_template(self, name: str, product_type: Optional[str] = None) -> Optional[BaseModel]:
+    def mail_template(
+        self, name: str, product_type: str | None = None
+    ) -> BaseModel | None:
         """mail.template <name> as branded for this OEM."""
         return self._ref(name)
 
-    def report(self, name: str, product_type: Optional[str] = None) -> Optional[BaseModel]:
+    def report(self, name: str, product_type: str | None = None) -> BaseModel | None:
         """ir.actions.report <name> as branded for this OEM."""
         return self._ref(name)
 
-    def _ref(self, name: str) -> Optional[BaseModel]:
+    def _ref(self, name: str) -> BaseModel | None:
         if self._module != "openems":
             found = self.env.ref(f"{self._module}.{name}", raise_if_not_found=False)
             if found:
@@ -54,7 +55,7 @@ class OpenemsOem(models.AbstractModel):
     _description = "OpenEMS OEM"
     _label = "OpenEMS"
 
-    def product_types(self) -> List[Tuple[str, str]]:
+    def product_types(self) -> list[tuple[str, str]]:
         return [
             ("openems-edge", "OpenEMS Edge"),
         ]
