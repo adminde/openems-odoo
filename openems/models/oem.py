@@ -18,6 +18,22 @@ class Oem(models.AbstractModel):
     _label = None
     _description = "OEM"
 
+    def name_prefixes(self) -> dict[str, str]:
+        """Device name prefix per 'openems.device.producttype' of a brand.
+
+        The prefix carries the number a device name is counted up with, so a
+        brand keeps its own numbering sequence.
+        """
+        return {}
+
+    def api_key_prefixes(self) -> dict[str, str]:
+        """API key prefix per 'openems.device.producttype' of a brand.
+
+        The prefix routes the edge to a backend, so it is part of the brand
+        rather than of the key generation.
+        """
+        return {}
+
     def product_types(self) -> list[tuple[str, str]]:
         """Selection values a brand contributes to 'openems.device.producttype'.
 
@@ -54,6 +70,16 @@ class OpenemsOem(models.AbstractModel):
     _inherit = "openems.oem"
     _description = "OpenEMS OEM"
     _label = "OpenEMS"
+
+    def name_prefixes(self) -> dict[str, str]:
+        return {
+            "openems-edge": "edge",
+        }
+
+    def api_key_prefixes(self) -> dict[str, str]:
+        return {
+            "openems-edge": "prod",
+        }
 
     def product_types(self) -> list[tuple[str, str]]:
         return [
