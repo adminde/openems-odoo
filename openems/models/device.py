@@ -170,15 +170,28 @@ class Device(models.Model):
             selection.update(dict(values))
         return list(selection.items())
 
+    def _compute_name_prefixes(self):
+        prefixes = {}
+        for brand in self.__get_oems():
+            prefixes.update(brand.name_prefixes())
+        return prefixes
+
     @api.depends("name")
     def _compute_name_number(self):
+        # Longest prefix first, so a prefix that e.g. starts with another one
+        # ("edge" and "edge-prod") is stripped by the more specific match.
+        prefixes = sorted(self._compute_name_prefixes().values(), key=len, reverse=True)
         for rec in self:
-            if rec.name.startswith("system"):
-                rec.name_number = int(rec.name[6:])
-            elif rec.name.startswith("edge") or rec.name.startswith("demo"):
-                rec.name_number = int(rec.name[4:])
-            else:
-                rec.name_number = -1
+            # -1 marks names that carry no counted number, which excludes them
+            # from advancing the counter in '_generate_unique_name'.
+            rec.name_number = -1
+            for prefix in prefixes:
+                if not rec.name or not rec.name.startswith(prefix):
+                    continue
+                number = rec.name[len(prefix) :]
+                if number.isdigit():
+                    rec.name_number = int(number)
+                break
 
     def _get_openems_state_number(self, sum_state_level):
         state = 0
@@ -249,23 +262,25 @@ class Device(models.Model):
         # device's name when the producttype is changed later.
         if not isinstance(self.id, models.NewId):
             return
-        vals = {"producttype": self.producttype}
+        vals = {"oem": self.oem, "producttype": self.producttype}
         self.name = self._generate_unique_name(vals)
         self.apikey = self._generate_api_key(vals)
 
     @api.model
     def _generate_unique_name(self, vals, offset=0):
         """Next free device name. 'offset' skips ahead for batch creation."""
-        prefix = {
-            "openems-edge": "edge",
-            "oros-demo": "demo",
-            "oros-system": "system",
-        }.get(vals.get("producttype", "oros-system"), "system")
-        last = self.search([], order='name_number desc', limit=1)
+        prefix = self._compute_name_prefixes().get(
+            vals.get("producttype") or "openems-edge", "edge"
+        )
+        # Archived devices keep their name and the unique constraint spans them,
+        # so they have to raise the counter as well.
+        last = self.with_context(active_test=False).search(
+            [], order="name_number desc", limit=1
+        )
         # name_number is -1 for names that do not follow the prefix pattern,
         # so only a non-negative highest number advances the counter.
         next_number = (last.name_number + 1) if last and last.name_number >= 0 else 0
-        return f'{prefix}{next_number + offset}'
+        return f"{prefix}{next_number + offset}"
 
     @api.model
     def _generate_unique_setup_password(self):
@@ -279,8 +294,11 @@ class Device(models.Model):
             setup_password = "-".join(
                 [raw_password[i : i + 4] for i in range(0, len(raw_password), 4)]
             )
-            # Check if the generated setup password already exists
-            existing = self.search_count([("setup_password", "=", setup_password)])
+            # Check if the generated setup password already exists, archived
+            # devices included. Their installer key stays valid
+            existing = self.with_context(active_test=False).search_count(
+                [("setup_password", "=", setup_password)]
+            )
             # If the password does not exist, it is unique, and we can exit the loop
             if existing == 0:
                 is_unique = True
@@ -288,24 +306,29 @@ class Device(models.Model):
 
     @api.model
     def _generate_api_key(self, vals):
+        oem = vals.get("oem") or self._compute_oem_default()
+        target = (
+            self.__get_oem(oem)
+            .api_key_prefixes()
+            .get(vals.get("producttype") or "openems-edge", "prod")
+        )
+        prefix = f"{oem}_{target}_"
+
         # Initialize a flag to indicate whether the generated key is unique
         is_unique = False
         api_key = ""
         while not is_unique:
             # Generate a random API key
-            target = {
-                "oros-demo": "demo",
-                "oros-system": "prod",
-                "openems-edge": "prod",
-            }.get(vals.get("producttype", "oros-system"), "prod")
-            prefix = f"oros_{target}_"
             api_key = prefix + "".join(
                 random.choices(
                     string.ascii_letters + string.digits, k=128 - len(prefix)
                 )
             )
-            # Check if the generated API key already exists
-            existing = self.search_count([("apikey", "=", api_key)])
+            # Check if the generated API key already exists, archived devices
+            # included. Reissuing their key would authenticate two edges
+            existing = self.with_context(active_test=False).search_count(
+                [("apikey", "=", api_key)]
+            )
             # If the key does not exist, it is unique, and we can exit the loop
             if existing == 0:
                 is_unique = True
