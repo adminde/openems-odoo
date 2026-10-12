@@ -86,7 +86,7 @@ th {
                                 <tr>
                                     <td>Land</td>
                                     <td>
-                                        <t t-esc="doc.customer_id.country_id.name" />
+                                        <t t-out="doc.customer_id.country_id.name" />
                                     </td>
                                 </tr>
                                 <tr>
@@ -152,7 +152,7 @@ th {
                                     <td>Land</td>
                                     <td>
                                         <t
-                                            t-esc="doc.different_location_id.country_id.name"
+                                            t-out="doc.different_location_id.country_id.name"
                                         />
                                     </td>
                                 </tr>
@@ -182,7 +182,7 @@ th {
                                     <td>Firmenname</td>
                                     <td>
                                         <t
-                                            t-esc="doc.installer_id.commercial_company_name"
+                                            t-out="doc.installer_id.commercial_company_name"
                                         />
                                     </td>
                                 </tr>
@@ -239,7 +239,7 @@ th {
                                     <t t-set="lotCategory" t-value="lot.category" />
                                     <tr>
                                         <th colspan="2" class="pt-5">
-                                            <t t-raw="lotCategory" />
+                                            <t t-out="lotCategory" />
                                         </th>
                                     </tr>
                                 </t>
@@ -265,7 +265,7 @@ th {
                                         />
                                         <tr>
                                             <th colspan="2" class="pt-5">
-                                                <t t-raw="itemCategory" />
+                                                <t t-out="itemCategory" />
                                             </th>
                                         </tr>
                                     </t>
@@ -292,7 +292,7 @@ th {
                                         />
                                         <tr>
                                             <th colspan="2" class="pt-5">
-                                                <t t-raw="itemCategory" />
+                                                <t t-out="itemCategory" />
                                             </th>
                                         </tr>
                                     </t>
