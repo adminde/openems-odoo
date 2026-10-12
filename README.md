@@ -49,7 +49,6 @@ cd openems-odoo/
 mkdir addons
 
 git clone https://github.com/OCA/partner-contact.git -b 20.0 ./addons/oca-partner-contact
-git clone https://github.com/OCA/web.git -b 20.0 ./addons/oca-web
 git clone https://github.com/OpenEMS/odoo-openems.git -b 20.0 ./addons/odoo-openems
 
 chmod -R +rx addons/
@@ -67,7 +66,6 @@ services:
       - "8069:8069"
     volumes:
       - ./addons/odoo-openems/openems:/mnt/extra-addons/openems
-      - ./addons/oca-web/web_m2x_options:/mnt/extra-addons/web_m2x_options
       - ./addons/oca-partner-contact/partner_firstname:/mnt/extra-addons/partner_firstname
 
   db:

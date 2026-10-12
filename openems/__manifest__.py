@@ -18,7 +18,6 @@
         "crm",
         "resource",
         "stock",
-        "web_m2x_options",
         "partner_firstname",
         "auth_oauth",
     ],

@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # The OCA addons listed in oca_requirements.txt (web, partner_contact)
+      # The OCA addons listed in oca_requirements.txt (partner_contact)
       # have to be resolvable for 'openems' to install.
       - name: Install addons and dependencies
         run: oca_install_addons
