@@ -316,12 +316,12 @@
         <field
             name="name"
             model="ir.config_parameter"
-            eval="obj().get_str('edge_app_name', 'OpenEMS')"
+            eval="obj().get_str('edge_app_name') or 'OpenEMS'"
         />
         <field
             name="web_icon"
             model="ir.config_parameter"
-            eval="obj().get_str('edge_app_icon', 'openems,static/description/icon.png')"
+            eval="obj().get_str('edge_app_icon') or 'openems,static/description/icon.png'"
         />
     </record>
     <record id="menu_openems_content" model="ir.ui.menu">
@@ -329,7 +329,7 @@
         <field
             name="name"
             model="ir.config_parameter"
-            eval="obj().get_str('edge_menu', 'OpenEMS Edge')"
+            eval="obj().get_str('edge_menu') or 'OpenEMS Edge'"
         />
     </record>
     <menuitem

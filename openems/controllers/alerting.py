@@ -112,7 +112,7 @@ class Alerting(http.Controller):
 
     @staticmethod
     def __get_config(key, default=None):
-        return request.env["ir.config_parameter"].sudo().get_str(key, default=default)
+        return request.env["ir.config_parameter"].sudo().get_str(key) or default
 
     @staticmethod
     def __get_oem(code):

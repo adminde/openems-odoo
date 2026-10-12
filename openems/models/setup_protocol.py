@@ -43,7 +43,7 @@ class SetupProtocol(models.Model):
         return oem.report(name, product_type)
 
     def __get_config(self, key, default=None):
-        return self.env["ir.config_parameter"].sudo().get_str(key, default=default)
+        return self.env["ir.config_parameter"].sudo().get_str(key) or default
 
     def __get_oem(self, code):
         return self.env[f"openems.oem.{code}"]

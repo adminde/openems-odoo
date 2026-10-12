@@ -67,7 +67,7 @@ class User(http.Controller):
 
     @classmethod
     def __get_config(cls, key, default=None):
-        return request.env["ir.config_parameter"].sudo().get_str(key, default=default)
+        return request.env["ir.config_parameter"].sudo().get_str(key) or default
 
     @classmethod
     def __get_oem(cls, code):

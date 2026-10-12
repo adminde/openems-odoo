@@ -365,7 +365,7 @@ class Device(models.Model):
                     )
 
     def __get_config(self, key, default=None):
-        return self.env["ir.config_parameter"].sudo().get_str(key, default=default)
+        return self.env["ir.config_parameter"].sudo().get_str(key) or default
 
     def __get_oems(self):
         """Every installed brand, ordered by code for stable selections."""
