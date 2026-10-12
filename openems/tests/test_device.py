@@ -23,8 +23,8 @@ class TestDevice(TransactionCase):
             )
 
     def test_constraint_names_are_kept(self):
-        # The OpenEMS Backend and existing databases rely on the names the
-        # former _sql_constraints created.
+        # Databases created with the former _sql_constraints carry these
+        # names; models.Constraint must match them to not add duplicates.
         self.env.cr.execute(
             "SELECT conname FROM pg_constraint WHERE conname IN %s",
             (
