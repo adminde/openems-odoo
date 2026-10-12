@@ -26,7 +26,7 @@
         "data/ir_config_parameter.xml",
         "data/res_partner_category.xml",
         "security/openems.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "report/setup_protocol.xml",
         "views/device.xml",
         "views/partner.xml",
