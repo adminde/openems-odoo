@@ -48,9 +48,8 @@ cd openems-odoo/
 ```shell
 mkdir addons
 
-git clone https://github.com/OCA/partner-contact.git -b 18.0 ./addons/oca-partner-contact
-git clone https://github.com/OCA/web.git -b 18.0 ./addons/oca-web
-git clone https://github.com/OpenEMS/odoo-openems.git -b 18.0 ./addons/odoo-openems
+git clone https://github.com/OCA/partner-contact.git -b 20.0 ./addons/oca-partner-contact
+git clone https://github.com/OpenEMS/odoo-openems.git -b 20.0 ./addons/odoo-openems
 
 chmod -R +rx addons/
 ```
@@ -60,14 +59,13 @@ chmod -R +rx addons/
 ```YAML
 services:
   web:
-    image: odoo:18.0
+    image: odoo:20.0
     depends_on:
       - db
     ports:
       - "8069:8069"
     volumes:
       - ./addons/odoo-openems/openems:/mnt/extra-addons/openems
-      - ./addons/oca-web/web_m2x_options:/mnt/extra-addons/web_m2x_options
       - ./addons/oca-partner-contact/partner_firstname:/mnt/extra-addons/partner_firstname
 
   db:
@@ -92,11 +90,11 @@ docker compose up -d
 
 To integrate Keycloak as a OAuth provider in Odoo, you need to install the following OCA module:
 <br/>
-[auth_oidc](https://github.com/OCA/server-auth/tree/18.0/auth_oidc)
+[auth_oidc](https://github.com/OCA/server-auth/tree/20.0/auth_oidc)
 
 
 ## Multi Session Odoo
 
 If you wish to enable multiple connections for the same account with an OAuth provider in Odoo, you'll need to install this OCA module:
 <br/>
-[auth_oauth_multi_token](https://github.com/OCA/server-auth/tree/18.0/auth_oauth_multi_token)
+[auth_oauth_multi_token](https://github.com/OCA/server-auth/tree/20.0/auth_oauth_multi_token)

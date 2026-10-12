@@ -22,6 +22,14 @@ class OpenemsBackend(http.Controller):
         return ",".join(parts)
 
     @staticmethod
+    def __producttype_label(labels: dict, producttype) -> str:
+        # The OpenEMS Backend writes producttype directly into the database,
+        # so it may be empty or a code that no installed OEM offers.
+        if not producttype:
+            return ""
+        return labels.get(producttype, producttype)
+
+    @staticmethod
     def __filter_domains(search_params) -> list:
         domains = []
         if not search_params:
@@ -51,15 +59,16 @@ class OpenemsBackend(http.Controller):
             for _ in range(len(additional_domains) - 1):
                 operators.insert(0, "&")
 
-        # insert 'and' if both are not 'None'
-        if query and search_params:
+        # insert 'and' if both are not empty; searchParams may carry only
+        # the sort order, which adds no domain
+        if query and additional_domains:
             operators.insert(0, "&")
 
         query_domains.extend(additional_domains)
         operators.extend(query_domains)
         return operators
 
-    @http.route("/openems_backend/info", auth="user", type="json")
+    @http.route("/openems_backend/info", auth="user", type="jsonrpc")
     def index(self, external_uid):
         # Get user
         res_users = http.request.env["res.users"].sudo()
@@ -68,7 +77,7 @@ class OpenemsBackend(http.Controller):
             [
                 "login",
                 "name",
-                "groups_id",
+                "all_group_ids",
                 "global_role",
                 "openems_language",
                 "settings",
@@ -89,14 +98,14 @@ class OpenemsBackend(http.Controller):
 
         # Get user attributes
         global_role = user_rec["global_role"]
-        if manager_group_id in user_rec["groups_id"]:
+        if manager_group_id in user_rec["all_group_ids"]:
             # Manager group
             global_role = "admin"
 
         has_multiple_edges = False
         if (
-            manager_group_id in user_rec["groups_id"]
-            or reader_group_id in user_rec["groups_id"]
+            manager_group_id in user_rec["all_group_ids"]
+            or reader_group_id in user_rec["all_group_ids"]
         ):
             has_multiple_edges = True
         else:
@@ -119,12 +128,12 @@ class OpenemsBackend(http.Controller):
             "devices": [],
         }
 
-    @http.route("/openems_backend/get_edge_with_role", auth="user", type="json")
+    @http.route("/openems_backend/get_edge_with_role", auth="user", type="jsonrpc")
     def get_edge_with_role(self, external_uid, edge_id: str):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "groups_id"],
+            ["login", "name", "all_group_ids"],
         )[0]
 
         # Get res group model
@@ -171,10 +180,10 @@ class OpenemsBackend(http.Controller):
 
         # Set user role per group
         role = "guest"
-        if manager_group_id in user_rec["groups_id"]:
+        if manager_group_id in user_rec["all_group_ids"]:
             # Manager group
             role = "admin"
-        elif reader_group_id in user_rec["groups_id"]:
+        elif reader_group_id in user_rec["all_group_ids"]:
             # Reader group
             role = "guest"
 
@@ -186,7 +195,9 @@ class OpenemsBackend(http.Controller):
             "id": device["id"],
             "name": device["name"],
             "comment": device["comment"],
-            "producttype": device_producttypes[device["producttype"]],
+            "producttype": self.__producttype_label(
+                device_producttypes, device["producttype"]
+            ),
             "role": role,
             "lastmessage": device["lastmessage"],
             "openems_sum_state_level": device["openems_sum_state_level"],
@@ -199,13 +210,13 @@ class OpenemsBackend(http.Controller):
 
         return dev
 
-    @http.route("/openems_backend/get_edges", auth="user", type="json")
+    @http.route("/openems_backend/get_edges", auth="user", type="jsonrpc")
     def get_edges(self, external_uid, limit, page, query=None, searchParams=None):
         # Get user
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "groups_id", "global_role"],
+            ["login", "name", "all_group_ids", "global_role"],
         )[0]
 
         # Get res group model
@@ -254,10 +265,10 @@ class OpenemsBackend(http.Controller):
         for device_rec in devices:
             # Set user role per group
             role = "guest"
-            if manager_group_id in user_rec["groups_id"]:
+            if manager_group_id in user_rec["all_group_ids"]:
                 # Manager group
                 role = "admin"
-            elif reader_group_id in user_rec["groups_id"]:
+            elif reader_group_id in user_rec["all_group_ids"]:
                 # Reader group
                 role = "guest"
 
@@ -272,7 +283,9 @@ class OpenemsBackend(http.Controller):
                 "id": device_rec["id"],
                 "name": device_rec["name"],
                 "comment": device_rec["comment"],
-                "producttype": device_producttypes[device_rec["producttype"]],
+                "producttype": self.__producttype_label(
+                    device_producttypes, device_rec["producttype"]
+                ),
                 "role": role,
                 "lastmessage": device_rec["lastmessage"],
                 "openems_sum_state_level": device_rec["openems_sum_state_level"],

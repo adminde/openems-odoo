@@ -10,16 +10,16 @@ __pycache__/
 
 # Distribution / packaging
 .Python
-env/
-bin/
-build/
-develop-eggs/
-dist/
-eggs/
-lib64/
-parts/
-sdist/
-var/
+/env/
+/bin/
+/build/
+/develop-eggs/
+/dist/
+/eggs/
+/lib64/
+/parts/
+/sdist/
+/var/
 *.egg-info/
 .installed.cfg
 *.egg
@@ -84,5 +84,3 @@ docs/_build/
 *~
 *.swp
 
-# OCA rules
-!static/lib/

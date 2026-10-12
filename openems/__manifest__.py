@@ -1,7 +1,7 @@
 {
     "name": "OpenEMS",
     "summary": "Everything related to OpenEMS (Open Energy Management System)",
-    "version": "18.0.1.0.1",
+    "version": "20.0.1.0.0",
     "author": "OpenEMS Association e.V.",
     "maintainer": "OpenEMS Association e.V.",
     "contributors": [
@@ -18,7 +18,6 @@
         "crm",
         "resource",
         "stock",
-        "web_m2x_options",
         "partner_firstname",
         "auth_oauth",
     ],
@@ -26,7 +25,7 @@
         "data/ir_config_parameter.xml",
         "data/res_partner_category.xml",
         "security/openems.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "report/setup_protocol.xml",
         "views/device.xml",
         "views/partner.xml",

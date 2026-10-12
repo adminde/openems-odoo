@@ -11,14 +11,11 @@ class Device(models.Model):
     _description = "OpenEMS Edge Device"
     _inherit = "mail.thread"
     _order = "name_number asc"
-    _sql_constraints = [
-        ("unique_name", "unique(name)", "Name needs to be unique"),
-        (
-            "unique_stock_production_lot_id",
-            "unique(stock_production_lot_id)",
-            "Serial number needs to be unique",
-        ),
-    ]
+
+    _unique_name = models.Constraint("unique(name)", "Name needs to be unique")
+    _unique_stock_production_lot_id = models.Constraint(
+        "unique(stock_production_lot_id)", "Serial number needs to be unique"
+    )
 
     name = fields.Char(
         required=True, default=lambda self: self._generate_unique_name({})
@@ -260,7 +257,7 @@ class Device(models.Model):
     def _onchange_producttype(self):
         # Only auto-fill while creating a new record; never touch an existing
         # device's name when the producttype is changed later.
-        if not isinstance(self.id, models.NewId):
+        if not isinstance(self.id, api.NewId):
             return
         vals = {"oem": self.oem, "producttype": self.producttype}
         self.name = self._generate_unique_name(vals)
@@ -368,7 +365,7 @@ class Device(models.Model):
                     )
 
     def __get_config(self, key, default=None):
-        return self.env["ir.config_parameter"].sudo().get_param(key, default=default)
+        return self.env["ir.config_parameter"].sudo().get_str(key) or default
 
     def __get_oems(self):
         """Every installed brand, ordered by code for stable selections."""
@@ -394,13 +391,11 @@ class DeviceTag(models.Model):
 class DeviceUserRole(models.Model):
     _name = "openems.device_user_role"
     _description = "OpenEMS Edge User Role"
-    _sql_constraints = [
-        (
-            "device_user_uniq",
-            "unique(device_id, user_id)",
-            "User already exists for this device.",
-        ),
-    ]
+
+    _device_user_uniq = models.Constraint(
+        "unique(device_id, user_id)", "User already exists for this device."
+    )
+
     device_id = fields.Many2one("openems.device", string="OpenEMS Edge")
     user_id = fields.Many2one("res.users", string="User")
     role = fields.Selection(
@@ -445,13 +440,10 @@ class Systemmessage(models.Model):
 class Alerting(models.Model):
     _name = "openems.alerting"
     _description = "OpenEMS Edge AlertingSettings"
-    _sql_constraints = [
-        (
-            "device_user_uniq",
-            "unique(device_id, user_id)",
-            "User already has Alerting Settings.",
-        ),
-    ]
+
+    _device_user_uniq = models.Constraint(
+        "unique(device_id, user_id)", "User already has Alerting Settings."
+    )
 
     device_id = fields.Many2one("openems.device", string="OpenEMS Edge")
     user_id = fields.Many2one("res.users", string="User")

@@ -36,7 +36,7 @@ class Alerting(http.Controller):
     __logger = logging.getLogger("Alerting")
     __datetime_format = "%Y-%m-%d %H:%M:%S"
 
-    @http.route("/openems_backend/mail/alerting_sum_state", type="json", auth="user")
+    @http.route("/openems_backend/mail/alerting_sum_state", type="jsonrpc", auth="user")
     def sum_state_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_sum_state_params(sentAt, params)
 
@@ -58,7 +58,7 @@ class Alerting(http.Controller):
 
         return {"status": "success", "mails_sent": mails_sent}
 
-    @http.route("/openems_backend/mail/alerting_offline", type="json", auth="user")
+    @http.route("/openems_backend/mail/alerting_offline", type="jsonrpc", auth="user")
     def offline_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_offline_params(sentAt, params)
 
@@ -112,7 +112,7 @@ class Alerting(http.Controller):
 
     @staticmethod
     def __get_config(key, default=None):
-        return request.env["ir.config_parameter"].sudo().get_param(key, default=default)
+        return request.env["ir.config_parameter"].sudo().get_str(key) or default
 
     @staticmethod
     def __get_oem(code):

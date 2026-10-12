@@ -71,20 +71,15 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <div class="oe_button_box" name="button_box">
-                        <button
-                            name="toggle_active"
-                            type="object"
-                            class="oe_stat_button"
-                            icon="fa-archive"
-                        >
-                            <field
-                                name="active"
-                                widget="boolean_button"
-                                options="{'terminology': 'archive'}"
-                            />
-                        </button>
-                    </div>
+                    <!-- toggle_active was removed in Odoo 20; archiving is
+                         done via the action menu -->
+                    <field name="active" invisible="1" />
+                    <widget
+                        name="web_ribbon"
+                        title="Archived"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
                     <group>
                         <label for="comment" />
                         <h1>
@@ -321,12 +316,12 @@
         <field
             name="name"
             model="ir.config_parameter"
-            eval="obj().get_param('edge_app_name', 'OpenEMS')"
+            eval="obj().get_str('edge_app_name') or 'OpenEMS'"
         />
         <field
             name="web_icon"
             model="ir.config_parameter"
-            eval="obj().get_param('edge_app_icon', 'openems,static/description/icon.png')"
+            eval="obj().get_str('edge_app_icon') or 'openems,static/description/icon.png'"
         />
     </record>
     <record id="menu_openems_content" model="ir.ui.menu">
@@ -334,7 +329,7 @@
         <field
             name="name"
             model="ir.config_parameter"
-            eval="obj().get_param('edge_menu', 'OpenEMS Edge')"
+            eval="obj().get_str('edge_menu') or 'OpenEMS Edge'"
         />
     </record>
     <menuitem
