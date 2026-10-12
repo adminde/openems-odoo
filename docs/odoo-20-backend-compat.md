@@ -21,8 +21,8 @@ Betrieb prüfbar.
 |---|---|---|---|
 | K1 | `res.users.groups_id` gibt es seit 19 nicht mehr (`group_ids`). Die Registrierung schreibt `groups_id` beim `create` → `ValueError: Invalid field 'groups_id'`, kein Benutzer wird angelegt. | `F:287`, `H:1021` | **Backend**: `Field.User.GROUPS` auf `group_ids` ändern. Ein Kompatibilitätsfeld `groups_id` im Modul wäre möglich, verdeckt aber den Bruch – nicht empfohlen. |
 | K2 | `SessionExpiredException` liegt in 20 in `odoo.http.session`; der serialisierte Name lautet `odoo.http.session.SessionExpiredException`. Das Backend vergleicht exakt mit `odoo.http.SessionExpiredException` → nach Ablauf der Admin-Sitzung kein Neuanmelden, `/openems_backend/info`, `get_edges`, `get_edge_with_role`, `set_edge_settings` scheitern dauerhaft bis zum Neustart. | `U:161`, `MO/odoo/HttpBridgeOdooService.java:112`, `MO/odoo/HttpBridgeOdooAuthenticationService.java:48`, Retry in `H:1748` | **Backend**: Vergleich auf `endsWith(".SessionExpiredException")` (deckt 18–20 ab). Im Modul nicht sauber ausgleichbar (Ausnahme wird vor dem Controller ausgelöst). |
-| K3 | `res.partner.is_company` ist in 20 berechnet (`commercial_partner_id == self and has_vat`), nicht schreibbar. Firmen ohne USt-ID werden nie `is_company`. `commercial_company_name` ist jetzt `related='commercial_partner_id.name'` → bei Personen ohne Eltern der eigene Name. Folge: Firmensuche findet nichts, bei jeder Registrierung/IBN entsteht eine neue „Firma“; `get_latest_setup_protocol` meldet für jede Person eine Firma. | `H:418-430` (search+create), `H:405-415`, `H:544-546`, `F:342,344`; Modul `controllers/setup_protocol.py:102-105,128-131`, Bericht `report/setup_protocol.xml` | **Backend**: Firma über `parent_id`/Name ohne `is_company` suchen und anlegen, ggf. `vat` mitgeben. **Modul** (offen): Firmenausgabe an `parent_id` statt `commercial_company_name` binden. Fachentscheidung nötig. |
-| K4 | `partner_firstname` und `web_m2x_options` (OCA) gibt es für 20.0 nicht (lokaler Spiegel: `OCA/partner-contact` 20.0 nur „Initial commit“ vom 23.09.2026, `OCA/web` 20.0 nur `web_environment_ribbon`, Stand 06.10.2026). Ohne sie ist `openems` nicht installierbar; das Backend liest/schreibt `firstname`/`lastname` auf `res.partner` und `res.users`. | Manifest `depends`; `F:338-339`, `H:279-280,317-320,549-552,675-678,1025-1028`; Mail-Vorlagen, Bericht | Abhängigkeiten selbst portieren oder ersetzen. `web_m2x_options` wird in keiner View des Moduls genutzt und kann entfallen. `partner_firstname` muss wegen K3 neu gegen das 20er-Partnermodell geprüft werden. |
+| K3 | `res.partner.is_company` ist in 20 berechnet (`commercial_partner_id == self and has_vat`), nicht schreibbar. Firmen ohne USt-ID werden nie `is_company`. `commercial_company_name` ist jetzt `related='commercial_partner_id.name'` → bei Personen ohne Eltern der eigene Name. Folge: Firmensuche findet nichts, bei jeder Registrierung/IBN entsteht eine neue „Firma“; `get_latest_setup_protocol` meldet für jede Person eine Firma. | `H:418-430` (search+create), `H:405-415`, `H:544-546`, `F:342,344`; Modul `controllers/setup_protocol.py:102-105,128-131`, Bericht `report/setup_protocol.xml` | **Backend**: Firma über `parent_id`/Name ohne `is_company` suchen und anlegen, ggf. `vat` mitgeben. **Modul** erledigt (b8fa116): Firma nur, wenn `commercial_partner_id` ≠ Kontakt – gleiche Regel wie im Backend-Branch `feature/odoo-20-metadata`. |
+| K4 | `partner_firstname` und `web_m2x_options` (OCA) gibt es für 20.0 nicht (lokaler Spiegel: `OCA/partner-contact` 20.0 nur „Initial commit“ vom 23.09.2026, `OCA/web` 20.0 nur `web_environment_ribbon`, Stand 06.10.2026). Ohne sie ist `openems` nicht installierbar; das Backend liest/schreibt `firstname`/`lastname` auf `res.partner` und `res.users`. | Manifest `depends`; `F:338-339`, `H:279-280,317-320,549-552,675-678,1025-1028`; Mail-Vorlagen, Bericht | `web_m2x_options` gestrichen (3575003, von keiner View genutzt). `partner_firstname` bleibt Abhängigkeit und wird in `oros-energy/oros-oca-addons` nach 20.0 portiert; bis dahin ist `openems` nicht installierbar. |
 | K5 | `ir.attachment.datas` ist in 20 entfernt und wird beim `create` **still verworfen** → leeres IBN-PDF in der Mail. | Modul `controllers/setup_protocol.py:52` | **Modul**: auf `raw` umgestellt (Commit 68a1d5e). |
 | K6 | `ir.model.access`/`ir.rule` gibt es in 20 nicht mehr (`ir.access`). Altes CSV wäre nicht ladbar; die Sichtbarkeit von Edges für `get_edges`/`get_edge_with_role` (`with_user(...).search_read`) hängt daran. | Modul `security/` | **Modul**: nach `ir.access.csv` umgesetzt, Semantik von 18 nachgebildet (Commit 3233041). **Laufzeit**: Tests `tests/test_access.py`. |
 | K7 | API-Schlüssel: 20 prüft `scope = 'rpc'` exakt, 18 akzeptierte `scope IS NULL`. Ist `odooPassword` ein in 18 angelegter globaler Schlüssel, scheitert jedes XML-RPC (`execute_kw`). | `U:282-290`, Odoo `res_users.py` `_check_apikey_credentials` | **Laufzeit**: nach Umzug prüfen, ob die Upgrade-Migration `scope` gesetzt hat; sonst neuen Schlüssel mit Scope `rpc` erzeugen. |
@@ -51,12 +51,12 @@ Hinweis: Direkte SQL-Schreibzugriffe umgehen ORM-Cache und `write_date` – unve
 | `POST /web/session/authenticate {db, login, password}` | `U:255-275`, `MO/odoo/HttpBridgeOdooAuthenticationService.java:65-79` | Core `web` | ja | Signatur unverändert; Cookie `session_id` weiterhin. Interaktive Anmeldung: nur Passwort, kein API-Schlüssel. | **Laufzeit** |
 | `POST /web/session/destroy` | `H:259-266` | Core `web` | ja | `type='jsonrpc'`, auth user. | keine |
 | `GET /report/pdf/openems.report_openems_setup_protocol_template/<id>?session_id=…` + Cookie | `H:442-445`, `U:603-625` | `ir.actions.report` | geändert | Route besteht. Name passt **nicht** zum Modul (`report_name` = `openems.report_setup_protocol_template`, `report/setup_protocol.xml:7`) – vorbestehend auch in 18 (V1). PDF-Engine in 20 als Modul `base_report_wkhtmltox` (auto_install). | **Backend**: Reportname korrigieren |
-| `/openems_backend/info {external_uid}` | `H:239-251` | Modul `openems_backend.py` | ja | Liest jetzt `group_ids`. Antwortfelder unverändert. | **Modul** erledigt |
-| `/openems_backend/get_edges {external_uid,page,limit,query,searchParams}` | `H:1624-1647`, `HttpBridgeOdooService.java:51` | Modul | ja | `group_ids`; Sichtbarkeit über `ir.access`. | **Modul** erledigt; V3 |
+| `/openems_backend/info {external_uid}` | `H:239-251` | Modul `openems_backend.py` | ja | Liest `all_group_ids` (auch implizite Gruppen, c0b4628). Antwortfelder unverändert. | **Modul** erledigt |
+| `/openems_backend/get_edges {external_uid,page,limit,query,searchParams}` | `H:1624-1647`, `HttpBridgeOdooService.java:51` | Modul | ja | `all_group_ids`; Sichtbarkeit über `ir.access`; `&` ohne zweiten Operanden bei Query + reiner Sortierung behoben (c8361d0). | **Modul** erledigt; V3 |
 | `/openems_backend/get_edge_with_role {external_uid, edge_id}` | `H:1657-1676`, `HttpBridgeOdooService.java:64` | Modul | ja | wie oben | **Modul** erledigt; V3 |
 | `/openems_backend/set_edge_settings {edgeId, settings}` | `H:740-761`, `HttpBridgeOdooService.java:77` | – | **nein** | Route existiert im Modul nicht (auch in 18 nicht) → 404. | Modul-Route ergänzen oder Aufruf entfernen (V2) |
 | `/openems_backend/set_user_settings {userId, settings}` | `H:1705-1712` | Modul `controllers/user.py` | ja | Backend schickt `user.getId()` (Odoo-ID), Modul sucht `login = userId` (vorbestehend, V4). | **Backend** oder Modul |
-| `/openems_backend/sendSetupProtocolEmail {setupProtocolId, edgeId}` | `H:626-633` | Modul (veraltete Route) | ja | Route-Alias bleibt; Modul schreibt Warnung. Vorbestehender Fehler im Modul: `_render_qweb_pdf([id])` ohne Report-Referenz und vertauschte Argumente an `__get_report` (`controllers/setup_protocol.py:41-44,152`) → Ausnahme (V1). | **Modul** (Fehler beheben); **Backend**: neue Route `send_setup_protocol_email` |
+| `/openems_backend/sendSetupProtocolEmail {setupProtocolId, edgeId}` | `H:626-633` | Modul (veraltete Route) | ja | Route-Alias bleibt; Modul schreibt Warnung. Vorbestehender Fehler im Modul: `_render_qweb_pdf([id])` ohne Report-Referenz und vertauschte Argumente an `__get_report` (`controllers/setup_protocol.py:41-44,152`) → Ausnahme (V1, im Modul behoben b8fa116). | **Modul** erledigt; **Backend**: neue Route `send_setup_protocol_email` |
 | `/openems_backend/sendRegistrationEmail {userId, password, oem}` | `H:1098-1111` | Modul (veraltete Route) | ja | Alias bleibt. | Backend auf `send_registration_email` umstellen |
 | `/openems_backend/get_latest_setup_protocol {external_uid, edge_name}` | `H:1184-1196` | Modul | ja | Firmenausgabe s. K3; `firstname/lastname` s. K4. | K3/K4 |
 | `/openems_backend/mail/alerting_offline`, `/mail/alerting_sum_state {sentAt, params}` | `H:1121-1130` | Modul `controllers/alerting.py` | ja | – | keine |
@@ -135,12 +135,12 @@ Bereits in 18 entfernt und im Port nachgezogen: `get_module_resource` → `file_
 
 ## 6. Vorbestehende Befunde (auch in 18, nicht durch 20 verursacht)
 
-- **V1** IBN-Mail: `controllers/setup_protocol.py:41-44` übergibt Argumente an `__get_report`
+- **V1** (Modulteil behoben in b8fa116) IBN-Mail: `controllers/setup_protocol.py:41-44` übergibt Argumente an `__get_report`
   vertauscht und ruft `_render_qweb_pdf([id])` ohne Report-Referenz; Backend-PDF-Abruf nutzt
   falschen Reportnamen (`H:444`). Beides scheitert zur Laufzeit.
 - **V2** Fehlende Gegenstücke im Modul: `set_edge_settings`, sechs `openems_app_center`-Routen,
   Feld `ems_type`, Kategorien im Modul `fems`.
-- **V3** `get_edges`/`get_edge_with_role` (`controllers/openems_backend.py:189,275`):
+- **V3** (behoben in af5a0f4: unbekannter Code wird durchgereicht, leerer als `""`) `get_edges`/`get_edge_with_role` (`controllers/openems_backend.py:189,275`):
   `device_producttypes[producttype]` wirft `KeyError`, wenn `producttype` leer ist oder nicht zur
   OEM-Selection gehört (z. B. vom Backend per SQL gesetzt, `PG:179-191`).
 - **V4** `set_user_settings`: Backend sendet Odoo-ID, Modul sucht nach Login.
@@ -148,7 +148,7 @@ Bereits in 18 entfernt und im Port nachgezogen: `get_module_resource` → `file_
 ## 7. Nur im Betrieb prüfbar (OROS Cloud, Demonstratoren)
 
 1. Installation von `openems` 20.0.1.0.0 inkl. Abhängigkeiten (K4) und Lauf der Modultests.
-2. Upgrade einer 18er-Datenbank: Umsetzung der alten ACL/Regeln nach `ir.access`, Erhalt der
+2. Upgrade einer 18er-Datenbank (nicht geplant, s. Abschnitt 8): Umsetzung der alten ACL/Regeln nach `ir.access`, Erhalt der
    Constraint-Namen, `res.users.apikeys.scope`.
 3. Backend-Start: Edge-Cache aus `openems_device`, Online-/Summenstatus-Schreibzugriffe.
 4. Admin-Anmeldung (`/web/session/authenticate`), XML-RPC mit `odooUid=2`, Sitzungsablauf (K2).
@@ -156,3 +156,19 @@ Bereits in 18 entfernt und im Port nachgezogen: `get_module_resource` → `file_
    Owner/Installer/Reader/Manager.
 6. IBN einreichen (Partner/Firma K3, Seriennummern, PDF, Mails), Registrierung (K1).
 7. Alerting-Mails (offline, sumState) und Report-Abruf.
+
+## 8. Upgrade einer 18er-Datenbank: alte xmlids von `ir.model.access`/`ir.rule`
+
+Statisch geprüft, Ergebnis: **nicht sauber**. `odoo/upgrade_code/19.4-00-ir-access.py` ist ein
+Quelltext-Umsetzer (erzeugt `ir.access.csv` aus den Datendateien), keine Datenbankmigration;
+`odoo/upgrade/` ist in Community 20.0 leer. Beim Aktualisieren des Moduls findet
+`BaseModel._load_records` (`odoo/orm/models.py`, 20.0) zu den xmlids aus `ir.access.csv`
+(`openems.access_openems_*`, `openems.openems_website_devices_reader`) noch die
+`ir_model_data`-Zeilen mit `model = 'ir.model.access'` bzw. `'ir.rule'` und bricht mit
+`ValidationError: … found record of different model …` ab. Ohne eine Migration, die diese Zeilen
+vorher entfernt oder umhängt (Odoo-Upgrade-Dienst oder eigenes `pre-migrate`), scheitert ein
+In-Place-Upgrade.
+
+Für my.oros.energy unkritisch: die Datenbank wird frisch mit 20.0 installiert und per
+Datenübernahme befüllt, ein In-Place-Upgrade ist nicht geplant. Die Datenübernahme darf
+`ir_model_data`, `ir_model_access` und `ir_rule` des Moduls nicht mit übernehmen.
