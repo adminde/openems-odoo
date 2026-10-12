@@ -59,8 +59,9 @@ class OpenemsBackend(http.Controller):
             for _ in range(len(additional_domains) - 1):
                 operators.insert(0, "&")
 
-        # insert 'and' if both are not 'None'
-        if query and search_params:
+        # insert 'and' if both are not empty; searchParams may carry only
+        # the sort order, which adds no domain
+        if query and additional_domains:
             operators.insert(0, "&")
 
         query_domains.extend(additional_domains)
