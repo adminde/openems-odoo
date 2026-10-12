@@ -22,6 +22,14 @@ class OpenemsBackend(http.Controller):
         return ",".join(parts)
 
     @staticmethod
+    def __producttype_label(labels: dict, producttype) -> str:
+        # The OpenEMS Backend writes producttype directly into the database,
+        # so it may be empty or a code that no installed OEM offers.
+        if not producttype:
+            return ""
+        return labels.get(producttype, producttype)
+
+    @staticmethod
     def __filter_domains(search_params) -> list:
         domains = []
         if not search_params:
@@ -186,7 +194,9 @@ class OpenemsBackend(http.Controller):
             "id": device["id"],
             "name": device["name"],
             "comment": device["comment"],
-            "producttype": device_producttypes[device["producttype"]],
+            "producttype": self.__producttype_label(
+                device_producttypes, device["producttype"]
+            ),
             "role": role,
             "lastmessage": device["lastmessage"],
             "openems_sum_state_level": device["openems_sum_state_level"],
@@ -272,7 +282,9 @@ class OpenemsBackend(http.Controller):
                 "id": device_rec["id"],
                 "name": device_rec["name"],
                 "comment": device_rec["comment"],
-                "producttype": device_producttypes[device_rec["producttype"]],
+                "producttype": self.__producttype_label(
+                    device_producttypes, device_rec["producttype"]
+                ),
                 "role": role,
                 "lastmessage": device_rec["lastmessage"],
                 "openems_sum_state_level": device_rec["openems_sum_state_level"],
