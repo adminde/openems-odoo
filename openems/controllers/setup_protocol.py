@@ -1,6 +1,6 @@
 import logging
 
-from odoo import http
+from odoo import Command, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -53,9 +53,14 @@ class SetupProtocol(http.Controller):
             }
         )
 
-        templates = self.__get_templates(oem, device_rec[0]["producttype"], ibn_pdf)
-        templates["installer"].send_mail(setupProtocolId)
-        templates["customer"].send_mail(setupProtocolId)
+        templates = self.__get_templates(oem, device_rec[0]["producttype"])
+        # The PDF goes onto the mail, not the template: writing the shared
+        # template needs mail admin rights in Odoo 20 and changes it for all.
+        # The footer logo is a static module path, not an attachment - adding
+        # it here would make it a visible MIME part next to the PDF.
+        email_values = {"attachment_ids": [Command.link(ibn_pdf.id)]}
+        templates["installer"].send_mail(setupProtocolId, email_values=email_values)
+        templates["customer"].send_mail(setupProtocolId, email_values=email_values)
 
         return {}
 
@@ -163,7 +168,7 @@ class SetupProtocol(http.Controller):
         return oem.report(name, product_type)
 
     @classmethod
-    def __get_templates(cls, brand: str, product_type: str, protocol):
+    def __get_templates(cls, brand: str, product_type: str):
         if not brand:
             brand = cls.__get_config("edge_oem", default="openems")
         oem = cls.__get_oem(brand)
@@ -175,12 +180,6 @@ class SetupProtocol(http.Controller):
                 "setup_protocol_email_installer", product_type
             ),
         }
-
-        # The footer logo is a static module path, not an attachment - adding it
-        # here would make it a visible MIME part next to the PDF.
-        for template in templates.values():
-            template.attachment_ids = [(6, 0, [protocol.id])]
-
         return templates
 
     @classmethod

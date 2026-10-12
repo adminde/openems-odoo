@@ -184,3 +184,11 @@ class TestBackendController(HttpCase):
         self.assertEqual(len(attachment), 1)
         # Odoo 20 drops 'datas' silently, the content has to arrive in 'raw'
         self.assertTrue(attachment.raw)
+        # The PDF is attached to both mails, the shared templates stay as
+        # they are
+        mails = self.env["mail.mail"].search(
+            [("attachment_ids", "in", attachment.ids)]
+        )
+        self.assertEqual(len(mails), 2)
+        for name in ("setup_protocol_email_customer", "setup_protocol_email_installer"):
+            self.assertNotIn(attachment, self.env.ref(f"openems.{name}").attachment_ids)
