@@ -1,7 +1,7 @@
 import base64
 
-from odoo.modules.module import get_module_resource
+from odoo.tools.misc import file_path
 
 OPENEMS_LOGO_BASE64 = base64.b64encode(
-    open(get_module_resource("openems", "data", "OpenEMS-Logo.jpg"), "rb").read()
+    open(file_path("openems/data/OpenEMS-Logo.jpg"), "rb").read()
 )

@@ -59,7 +59,7 @@ class OpenemsBackend(http.Controller):
         operators.extend(query_domains)
         return operators
 
-    @http.route("/openems_backend/info", auth="user", type="json")
+    @http.route("/openems_backend/info", auth="user", type="jsonrpc")
     def index(self, external_uid):
         # Get user
         res_users = http.request.env["res.users"].sudo()
@@ -68,7 +68,7 @@ class OpenemsBackend(http.Controller):
             [
                 "login",
                 "name",
-                "groups_id",
+                "group_ids",
                 "global_role",
                 "openems_language",
                 "settings",
@@ -89,14 +89,14 @@ class OpenemsBackend(http.Controller):
 
         # Get user attributes
         global_role = user_rec["global_role"]
-        if manager_group_id in user_rec["groups_id"]:
+        if manager_group_id in user_rec["group_ids"]:
             # Manager group
             global_role = "admin"
 
         has_multiple_edges = False
         if (
-            manager_group_id in user_rec["groups_id"]
-            or reader_group_id in user_rec["groups_id"]
+            manager_group_id in user_rec["group_ids"]
+            or reader_group_id in user_rec["group_ids"]
         ):
             has_multiple_edges = True
         else:
@@ -119,12 +119,12 @@ class OpenemsBackend(http.Controller):
             "devices": [],
         }
 
-    @http.route("/openems_backend/get_edge_with_role", auth="user", type="json")
+    @http.route("/openems_backend/get_edge_with_role", auth="user", type="jsonrpc")
     def get_edge_with_role(self, external_uid, edge_id: str):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "groups_id"],
+            ["login", "name", "group_ids"],
         )[0]
 
         # Get res group model
@@ -171,10 +171,10 @@ class OpenemsBackend(http.Controller):
 
         # Set user role per group
         role = "guest"
-        if manager_group_id in user_rec["groups_id"]:
+        if manager_group_id in user_rec["group_ids"]:
             # Manager group
             role = "admin"
-        elif reader_group_id in user_rec["groups_id"]:
+        elif reader_group_id in user_rec["group_ids"]:
             # Reader group
             role = "guest"
 
@@ -199,13 +199,13 @@ class OpenemsBackend(http.Controller):
 
         return dev
 
-    @http.route("/openems_backend/get_edges", auth="user", type="json")
+    @http.route("/openems_backend/get_edges", auth="user", type="jsonrpc")
     def get_edges(self, external_uid, limit, page, query=None, searchParams=None):
         # Get user
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "groups_id", "global_role"],
+            ["login", "name", "group_ids", "global_role"],
         )[0]
 
         # Get res group model
@@ -254,10 +254,10 @@ class OpenemsBackend(http.Controller):
         for device_rec in devices:
             # Set user role per group
             role = "guest"
-            if manager_group_id in user_rec["groups_id"]:
+            if manager_group_id in user_rec["group_ids"]:
                 # Manager group
                 role = "admin"
-            elif reader_group_id in user_rec["groups_id"]:
+            elif reader_group_id in user_rec["group_ids"]:
                 # Reader group
                 role = "guest"
 

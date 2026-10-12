@@ -1,4 +1,3 @@
-import base64
 import logging
 
 from odoo import http
@@ -11,7 +10,7 @@ ROUTE_DEPRECATED = "/openems_backend/sendSetupProtocolEmail"
 
 
 class SetupProtocol(http.Controller):
-    @http.route([ROUTE, ROUTE_DEPRECATED], type="json", auth="user")
+    @http.route([ROUTE, ROUTE_DEPRECATED], type="jsonrpc", auth="user")
     def index(self, setupProtocolId, edgeId):
         if request.httprequest.path == ROUTE_DEPRECATED:
             _logger.warning(
@@ -49,7 +48,8 @@ class SetupProtocol(http.Controller):
                 "res_id": device_rec[0]["id"],
                 "name": name,
                 "store_fname": name,
-                "datas": base64.b64encode(data[0]),
+                # 'datas' was removed in Odoo 20 and is dropped silently
+                "raw": data[0],
             }
         )
 
@@ -59,7 +59,9 @@ class SetupProtocol(http.Controller):
 
         return {}
 
-    @http.route("/openems_backend/get_latest_setup_protocol", type="json", auth="user")
+    @http.route(
+        "/openems_backend/get_latest_setup_protocol", type="jsonrpc", auth="user"
+    )
     def get_latest_setup_protocol(self, external_uid, edge_name):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
@@ -176,7 +178,7 @@ class SetupProtocol(http.Controller):
 
     @classmethod
     def __get_config(cls, key, default=None):
-        return request.env["ir.config_parameter"].sudo().get_param(key, default=default)
+        return request.env["ir.config_parameter"].sudo().get_str(key, default=default)
 
     @classmethod
     def __get_oem(cls, code):
