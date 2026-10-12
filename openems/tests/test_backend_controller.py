@@ -23,7 +23,7 @@ class TestBackendController(HttpCase):
             oauth_uid="external-owner",
         )
         cls.device = cls.env["openems.device"].create(
-            {"comment": "edge", "producttype": "openems-edge"}
+            {"comment": "edge", "producttype": "openems-edge", "oem": "openems"}
         )
         cls.env["openems.device_user_role"].create(
             {"device_id": cls.device.id, "user_id": cls.owner.id, "role": "owner"}
@@ -88,7 +88,11 @@ class TestBackendController(HttpCase):
     def test_get_edges_query_order_and_pages(self):
         devices = self.env["openems.device"].create(
             [
-                {"comment": f"port-test {letter}", "producttype": "openems-edge"}
+                {
+                    "comment": f"port-test {letter}",
+                    "producttype": "openems-edge",
+                    "oem": "openems",
+                }
                 for letter in "ABC"
             ]
         )

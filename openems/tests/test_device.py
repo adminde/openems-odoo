@@ -12,7 +12,11 @@ class TestDevice(TransactionCase):
         cls.Device = cls.env["openems.device"]
 
     def test_batch_create_generates_unique_credentials(self):
-        devices = self.Device.create([{"comment": "A"}, {"comment": "B"}])
+        # Brand modules (e.g. oros_system) change the default OEM via the
+        # edge_oem parameter, so the brand is set explicitly.
+        devices = self.Device.create(
+            [{"comment": "A", "oem": "openems"}, {"comment": "B", "oem": "openems"}]
+        )
         self.assertEqual(len(set(devices.mapped("name"))), 2)
         for device in devices:
             self.assertRegex(device.name, r"^edge\d+$")
