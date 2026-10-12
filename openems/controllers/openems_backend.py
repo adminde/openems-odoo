@@ -68,7 +68,7 @@ class OpenemsBackend(http.Controller):
             [
                 "login",
                 "name",
-                "group_ids",
+                "all_group_ids",
                 "global_role",
                 "openems_language",
                 "settings",
@@ -89,14 +89,14 @@ class OpenemsBackend(http.Controller):
 
         # Get user attributes
         global_role = user_rec["global_role"]
-        if manager_group_id in user_rec["group_ids"]:
+        if manager_group_id in user_rec["all_group_ids"]:
             # Manager group
             global_role = "admin"
 
         has_multiple_edges = False
         if (
-            manager_group_id in user_rec["group_ids"]
-            or reader_group_id in user_rec["group_ids"]
+            manager_group_id in user_rec["all_group_ids"]
+            or reader_group_id in user_rec["all_group_ids"]
         ):
             has_multiple_edges = True
         else:
@@ -124,7 +124,7 @@ class OpenemsBackend(http.Controller):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "group_ids"],
+            ["login", "name", "all_group_ids"],
         )[0]
 
         # Get res group model
@@ -171,10 +171,10 @@ class OpenemsBackend(http.Controller):
 
         # Set user role per group
         role = "guest"
-        if manager_group_id in user_rec["group_ids"]:
+        if manager_group_id in user_rec["all_group_ids"]:
             # Manager group
             role = "admin"
-        elif reader_group_id in user_rec["group_ids"]:
+        elif reader_group_id in user_rec["all_group_ids"]:
             # Reader group
             role = "guest"
 
@@ -205,7 +205,7 @@ class OpenemsBackend(http.Controller):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "group_ids", "global_role"],
+            ["login", "name", "all_group_ids", "global_role"],
         )[0]
 
         # Get res group model
@@ -254,10 +254,10 @@ class OpenemsBackend(http.Controller):
         for device_rec in devices:
             # Set user role per group
             role = "guest"
-            if manager_group_id in user_rec["group_ids"]:
+            if manager_group_id in user_rec["all_group_ids"]:
                 # Manager group
                 role = "admin"
-            elif reader_group_id in user_rec["group_ids"]:
+            elif reader_group_id in user_rec["all_group_ids"]:
                 # Reader group
                 role = "guest"
 
