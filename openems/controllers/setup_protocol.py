@@ -39,9 +39,9 @@ class SetupProtocol(http.Controller):
         if not oem:
             oem = self.__get_config("edge_oem", default="openems")
         report = self.__get_report(
-            oem, "action_setup_protocol_report", device_rec[0]["producttype"]
+            oem, device_rec[0]["producttype"], "action_setup_protocol_report"
         )
-        data = report._render_qweb_pdf([setupProtocolId])
+        data = report._render_qweb_pdf(report, [setupProtocolId])
         ibn_pdf = request.env["ir.attachment"].create(
             {
                 "res_model": "openems.device",
@@ -99,11 +99,9 @@ class SetupProtocol(http.Controller):
         )
 
         # check company for customer
-        customer_company = customer["commercial_company_name"]
+        customer_company = self.__get_company_name(customer)
         if customer_company:
-            customer_values.update(
-                {"company": {"name": customer["commercial_company_name"]}}
-            )
+            customer_values.update({"company": {"name": customer_company}})
         response.update({"customer": customer_values})
 
         # check different location is available
@@ -125,10 +123,10 @@ class SetupProtocol(http.Controller):
             )
 
             # check company for different location
-            different_location_company = location["commercial_company_name"]
+            different_location_company = self.__get_company_name(location)
             if different_location_company:
                 location_values.update(
-                    {"company": {"name": location["commercial_company_name"]}}
+                    {"company": {"name": different_location_company}}
                 )
             response.update({"location": location_values})
 
@@ -147,6 +145,15 @@ class SetupProtocol(http.Controller):
         response.update({"items": items})
 
         return response
+
+    @staticmethod
+    def __get_company_name(partner):
+        # Since Odoo 20 commercial_company_name is the name of the commercial
+        # partner, i.e. the own name of a contact without company. The company
+        # of a contact is its commercial partner, as in the OpenEMS Backend.
+        if partner.commercial_partner_id == partner:
+            return None
+        return partner.commercial_company_name
 
     @classmethod
     def __get_report(cls, brand, product_type: str, name: str):

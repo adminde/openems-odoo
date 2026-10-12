@@ -50,7 +50,11 @@ th {
                                         class="pt-5"
                                     >Kontaktdaten Endkunde</th>
                                 </tr>
-                                <tr t-if="doc.customer_id.parent_id">
+                                <!-- Odoo 20: commercial_company_name is the own name of a
+                                     contact without company -->
+                                <tr
+                                    t-if="doc.customer_id.commercial_partner_id != doc.customer_id"
+                                >
                                     <td>Firmenname</td>
                                     <td>
                                         <span
@@ -107,7 +111,9 @@ th {
                                 <tr>
                                     <th colspan="2" class="pt-5">Speicherstandort</th>
                                 </tr>
-                                <tr t-if="doc.different_location_id.parent_id">
+                                <tr
+                                    t-if="doc.different_location_id.commercial_partner_id != doc.different_location_id"
+                                >
                                     <td>Firmenname</td>
                                     <td>
                                         <span
@@ -178,7 +184,9 @@ th {
                                 <tr>
                                     <th colspan="2" class="pt-5">Installateur</th>
                                 </tr>
-                                <tr>
+                                <tr
+                                    t-if="doc.installer_id.commercial_partner_id != doc.installer_id"
+                                >
                                     <td>Firmenname</td>
                                     <td>
                                         <t
