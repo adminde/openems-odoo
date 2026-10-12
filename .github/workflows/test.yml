@@ -3,10 +3,10 @@ name: tests
 on:
   pull_request:
     branches:
-      - "18.0*"
+      - "20.0*"
   push:
     branches:
-      - "18.0"
+      - "20.0"
 
 jobs:
   unreleased-deps:
@@ -28,7 +28,7 @@ jobs:
           done
   test:
     runs-on: ubuntu-22.04
-    container: ghcr.io/oca/oca-ci/py3.10-odoo18.0:latest
+    container: ghcr.io/oca/oca-ci/py3.12-odoo20.0:latest
     name: test with Odoo
     services:
       postgres:
