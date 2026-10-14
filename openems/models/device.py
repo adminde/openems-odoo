@@ -133,9 +133,15 @@ class Device(models.Model):
                 continue
             brand = self.__get_oem(rec.oem)
             if rec.producttype not in dict(brand.product_types()):
+                # The offending type belongs to another brand, so its label comes
+                # from the union rather than from this brand's own list.
+                labels = dict(self._compute_producttype_selection())
                 raise ValidationError(
                     _("Product type '%(type)s' does not belong to OEM '%(oem)s'.")
-                    % {"type": rec.producttype, "oem": rec.oem}
+                    % {
+                        "type": labels.get(rec.producttype, rec.producttype),
+                        "oem": brand._label or rec.oem,
+                    }
                 )
 
     def _compute_producttype_selection(self):
