@@ -7,7 +7,9 @@ class ProductionLot(models.Model):
     device_id = fields.Many2one(
         "openems.device", compute="_compute_device_id", inverse="_inverse_device_id"
     )
-    device_ids = fields.One2many("openems.device", "stock_production_lot_id")
+    device_ids = fields.One2many(
+        "openems.device", "stock_production_lot_id", string="Devices"
+    )
 
     @api.depends("device_ids")
     def _compute_device_id(self):

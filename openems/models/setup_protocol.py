@@ -6,9 +6,9 @@ class SetupProtocol(models.Model):
     _description = "OpenEMS Edge Setup Protocols (IBN)"
     _order = "create_date desc"
 
-    customer_id = fields.Many2one("res.partner", "Customer")
-    different_location_id = fields.Many2one("res.partner", "Different Location")
-    installer_id = fields.Many2one("res.partner", "Installer")
+    customer_id = fields.Many2one("res.partner")
+    different_location_id = fields.Many2one("res.partner")
+    installer_id = fields.Many2one("res.partner")
     device_id = fields.Many2one("openems.device", "OpenEMS Edge", required=True)
     productionlot_ids = fields.One2many(
         "openems.setup_protocol_production_lot", "setup_protocol_id", "Serial Numbers"
@@ -58,9 +58,7 @@ class SetupProtocolProductionLot(models.Model):
     category = fields.Char()
     name = fields.Char()
     lot_id = fields.Many2one("stock.lot", "Serial Number")
-    setup_protocol_id = fields.Many2one(
-        "openems.setup_protocol", "Setup Protocol", ondelete="cascade"
-    )
+    setup_protocol_id = fields.Many2one("openems.setup_protocol", ondelete="cascade")
 
 
 class SetupProtocolItem(models.Model):
@@ -72,8 +70,6 @@ class SetupProtocolItem(models.Model):
     category = fields.Char()
     name = fields.Char()
     value = fields.Char()
-    setup_protocol_id = fields.Many2one(
-        "openems.setup_protocol", "Setup Protocol", ondelete="cascade"
-    )
+    setup_protocol_id = fields.Many2one("openems.setup_protocol", ondelete="cascade")
     view = fields.Char("View Identifier")
     field = fields.Char("Field Identifier")

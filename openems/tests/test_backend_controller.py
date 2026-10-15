@@ -100,9 +100,7 @@ class TestBackendController(HttpCase):
         order = {"orderState": [{"field": "id", "sortOrder": "DESC"}]}
 
         first = self._get_edges(query="port-test", limit=2, searchParams=order)
-        second = self._get_edges(
-            query="port-test", limit=2, page=1, searchParams=order
-        )
+        second = self._get_edges(query="port-test", limit=2, page=1, searchParams=order)
         self.assertEqual([d["name"] for d in first + second], newest_first)
         self.assertEqual(len(first), 2)
         for device in first + second:
@@ -135,9 +133,7 @@ class TestBackendController(HttpCase):
         self.assertEqual(result[empty.name]["producttype"], "")
 
     def test_latest_setup_protocol_company(self):
-        company = self.env["res.partner"].create(
-            {"name": "Oros Test GmbH"}
-        )
+        company = self.env["res.partner"].create({"name": "Oros Test GmbH"})
         employee = self.env["res.partner"].create(
             {"name": "Erika Muster", "parent_id": company.id}
         )
@@ -186,9 +182,7 @@ class TestBackendController(HttpCase):
         self.assertTrue(attachment.raw)
         # The PDF is attached to both mails, the shared templates stay as
         # they are
-        mails = self.env["mail.mail"].search(
-            [("attachment_ids", "in", attachment.ids)]
-        )
+        mails = self.env["mail.mail"].search([("attachment_ids", "in", attachment.ids)])
         self.assertEqual(len(mails), 2)
         for name in ("setup_protocol_email_customer", "setup_protocol_email_installer"):
             self.assertNotIn(attachment, self.env.ref(f"openems.{name}").attachment_ids)

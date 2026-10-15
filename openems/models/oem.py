@@ -1,4 +1,4 @@
-from odoo import _, models
+from odoo import models
 from odoo.models import BaseModel
 
 OEM = "openems.oem"
@@ -83,5 +83,5 @@ class OpenemsOem(models.AbstractModel):
 
     def product_types(self) -> list[tuple[str, str]]:
         return [
-            ("openems-edge", _("OpenEMS Edge")),
+            ("openems-edge", self.env._("OpenEMS Edge")),
         ]

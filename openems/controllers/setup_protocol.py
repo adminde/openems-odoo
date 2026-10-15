@@ -80,7 +80,7 @@ class SetupProtocol(http.Controller):
             [("name", "=", edge_name)]
         )
 
-        response = dict()
+        response = {}
         if not len(device.setup_protocol_ids) > 0:
             return response
 
@@ -88,20 +88,18 @@ class SetupProtocol(http.Controller):
 
         # build customer object
         customer = latest_protocol.customer_id
-        customer_values = dict(
-            {
-                "firstname": customer["firstname"],
-                "lastname": customer["lastname"],
-                "email": customer["email"],
-                "phone": customer["phone"],
-                "address": {
-                    "street": customer["street"],
-                    "city": customer["city"],
-                    "zip": customer["zip"],
-                    "country": customer["country_id"]["name"],
-                },
-            }
-        )
+        customer_values = {
+            "firstname": customer["firstname"],
+            "lastname": customer["lastname"],
+            "email": customer["email"],
+            "phone": customer["phone"],
+            "address": {
+                "street": customer["street"],
+                "city": customer["city"],
+                "zip": customer["zip"],
+                "country": customer["country_id"]["name"],
+            },
+        }
 
         # check company for customer
         customer_company = self.__get_company_name(customer)
@@ -112,20 +110,18 @@ class SetupProtocol(http.Controller):
         # check different location is available
         location = latest_protocol["different_location_id"]
         if location:
-            location_values = dict(
-                {
-                    "firstname": location["firstname"],
-                    "lastname": location["lastname"],
-                    "email": location["email"],
-                    "phone": location["phone"],
-                    "address": {
-                        "street": location["street"],
-                        "city": location["city"],
-                        "zip": location["zip"],
-                        "country": location["country_id"]["name"],
-                    },
-                }
-            )
+            location_values = {
+                "firstname": location["firstname"],
+                "lastname": location["lastname"],
+                "email": location["email"],
+                "phone": location["phone"],
+                "address": {
+                    "street": location["street"],
+                    "city": location["city"],
+                    "zip": location["zip"],
+                    "country": location["country_id"]["name"],
+                },
+            }
 
             # check company for different location
             different_location_company = self.__get_company_name(location)
@@ -136,7 +132,7 @@ class SetupProtocol(http.Controller):
             response.update({"location": location_values})
 
         # build items object
-        items = list()
+        items = []
         for item in latest_protocol.item_ids:
             items.append(
                 {

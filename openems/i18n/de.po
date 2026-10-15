@@ -2203,7 +2203,6 @@ msgstr ""
 
 #. module: openems
 #: model:ir.model.fields,field_description:openems.field_stock_lot__device_id
-#: model:ir.model.fields,field_description:openems.field_stock_lot__device_ids
 msgid "Device"
 msgstr "Gerät"
 
@@ -2213,6 +2212,7 @@ msgid "Device Name"
 msgstr "Gerätename"
 
 #. module: openems
+#: model:ir.model.fields,field_description:openems.field_stock_lot__device_ids
 #: model:ir.ui.menu,name:openems.menu_openems_content_devices
 #: model:ir.actions.act_window,name:openems.action_openems_device
 msgid "Devices"

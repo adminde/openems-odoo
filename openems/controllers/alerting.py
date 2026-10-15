@@ -2,7 +2,7 @@ import logging
 from datetime import datetime
 from enum import Enum
 
-from odoo import http
+from odoo import fields, http
 from odoo.http import request
 
 
@@ -34,7 +34,6 @@ class SumStateMessage(Message):
 
 class Alerting(http.Controller):
     __logger = logging.getLogger("Alerting")
-    __datetime_format = "%Y-%m-%d %H:%M:%S"
 
     @http.route("/openems_backend/mail/alerting_sum_state", type="jsonrpc", auth="user")
     def sum_state_alerting(self, sentAt: str, params: list[dict]) -> dict:
@@ -85,8 +84,8 @@ class Alerting(http.Controller):
         role.write({"offline_last_notification": at})
 
     def __get_offline_params(self, sentAt, params) -> list[Message]:
-        msgs = list()
-        sent = datetime.strptime(sentAt, self.__datetime_format)
+        msgs = []
+        sent = fields.Datetime.to_datetime(sentAt)
         for param in params:
             edge_id = param["edgeId"]
             recipients = param["recipients"]
@@ -94,8 +93,8 @@ class Alerting(http.Controller):
         return msgs
 
     def __get_sum_state_params(self, sentAt, params) -> list[SumStateMessage]:
-        msgs = list()
-        sent = datetime.strptime(sentAt, self.__datetime_format)
+        msgs = []
+        sent = fields.Datetime.to_datetime(sentAt)
         for param in params:
             edge_id = param["edgeId"]
             recipients = param["recipients"]
@@ -149,7 +148,7 @@ class Alerting(http.Controller):
                 template.send_mail(res_id=role.id)
                 update_func(role, msg.sent_at)
                 mails_sent += 1
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001
                 template_name = getattr(template, "name", template)
                 self.__logger.error(
                     "[%s] Unable to send template[%s] to edgeUser[user=%s, edge=%s]",

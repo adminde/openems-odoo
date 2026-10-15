@@ -4,7 +4,7 @@ from odoo import fields, models
 class ResUsers(models.Model):
     _inherit = "res.users"
 
-    branding_partner_id = fields.Many2one("res.partner", string="Branding Partner")
+    branding_partner_id = fields.Many2one("res.partner")
     global_role = fields.Selection(
         [
             ("admin", "Admin"),

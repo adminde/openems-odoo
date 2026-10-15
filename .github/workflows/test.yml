@@ -7,6 +7,11 @@ on:
   push:
     branches:
       - "20.0"
+      - "20.0-ocabot-*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unreleased-deps:
@@ -45,8 +50,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # The OCA addons listed in oca_requirements.txt (partner_contact)
-      # have to be resolvable for 'openems' to install.
+      # partner_firstname is not published for 20.0 yet, so pip cannot
+      # resolve the odoo-addon-partner_firstname requirement of openems.
+      # Install the port from oros-oca-addons until it is released.
+      - name: Check out the oros-oca-addons dependency
+        uses: actions/checkout@v4
+        with:
+          repository: oros-energy/oros-oca-addons
+          ref: "20.0"
+          path: .deps/oros-oca-addons
+          token: ${{ secrets.DEPS_TOKEN }}
+          persist-credentials: false
+      - name: Install partner_firstname from oros-oca-addons
+        run: pip install ./.deps/oros-oca-addons/partner_firstname
+        env:
+          WHOOL_POST_VERSION_STRATEGY_OVERRIDE: none
       - name: Install addons and dependencies
         run: oca_install_addons
       - name: Check licenses
@@ -57,3 +75,10 @@ jobs:
         run: oca_init_test_database
       - name: Run tests
         run: oca_run_tests
+      - name: Upload screenshots from JS tests
+        uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: Screenshots of failed JS tests
+          path: /tmp/odoo_tests/${{ env.PGDATABASE }}
+          if-no-files-found: ignore

@@ -1,9 +1,11 @@
+from typing import ClassVar
+
 from odoo import http
 
 
 class OpenemsBackend(http.Controller):
     # Sort keys the OpenEMS Backend may send, mapped onto device fields.
-    __ORDER_FIELDS = {
+    __ORDER_FIELDS: ClassVar[dict[str, str]] = {
         "id": "name_number",
         "comment": "comment",
         "sumState": "openems_sum_state_level",

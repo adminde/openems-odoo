@@ -2,7 +2,7 @@ import random
 import re
 import string
 
-from odoo import _, api, exceptions, fields, models
+from odoo import api, exceptions, fields, models
 from odoo.exceptions import ValidationError
 
 
@@ -137,11 +137,11 @@ class Device(models.Model):
                 # from the union rather than from this brand's own list.
                 labels = dict(self._compute_producttype_selection())
                 raise ValidationError(
-                    _("Product type '%(type)s' does not belong to OEM '%(oem)s'.")
-                    % {
-                        "type": labels.get(rec.producttype, rec.producttype),
-                        "oem": brand._label or rec.oem,
-                    }
+                    self.env._(
+                        "Product type '%(type)s' does not belong to OEM '%(oem)s'.",
+                        type=labels.get(rec.producttype, rec.producttype),
+                        oem=brand._label or rec.oem,
+                    )
                 )
 
     def _compute_producttype_selection(self):
@@ -160,7 +160,7 @@ class Device(models.Model):
         )
 
     def _compute_oem_selection(self):
-        return [(brand._code, _(brand._label)) for brand in self.__get_oems()]
+        return [(brand._code, self.env._(brand._label)) for brand in self.__get_oems()]
 
     def _compute_oem_default(self):
         return self.__get_config("edge_oem", default="openems")
@@ -224,15 +224,17 @@ class Device(models.Model):
                     if exists:
                         # Another device already carries the intended new name
                         raise exceptions.UserError(
-                            _(
+                            self.env._(
                                 "The name '%(name)s' is already in use or does not "
-                                "follow the required pattern."
+                                "follow the required pattern.",
+                                name=vals["name"],
                             )
-                            % {"name": vals["name"]}
                         )
 
                     raise exceptions.UserError(
-                        _("The name of the device cannot be changed after creation.")
+                        self.env._(
+                            "The name of the device cannot be changed after creation."
+                        )
                     )
         return super().write(vals)
 
@@ -347,7 +349,7 @@ class Device(models.Model):
                 record.setup_password,
             ):
                 raise ValidationError(
-                    _("The device ID must be formatted as XXXX-XXXX-XXXX-XXXX")
+                    self.env._("The device ID must be formatted as XXXX-XXXX-XXXX-XXXX")
                 )
 
     @api.onchange("apikey")
@@ -364,7 +366,7 @@ class Device(models.Model):
                 # If there are duplicates, raise a ValidationError
                 if existing:
                     raise ValidationError(
-                        _(
+                        self.env._(
                             "The API key already exists and must be unique. "
                             "Please choose a different API key."
                         )
@@ -403,7 +405,7 @@ class DeviceUserRole(models.Model):
     )
 
     device_id = fields.Many2one("openems.device", string="OpenEMS Edge")
-    user_id = fields.Many2one("res.users", string="User")
+    user_id = fields.Many2one("res.users")
     role = fields.Selection(
         [
             ("admin", "Admin"),
@@ -452,7 +454,7 @@ class Alerting(models.Model):
     )
 
     device_id = fields.Many2one("openems.device", string="OpenEMS Edge")
-    user_id = fields.Many2one("res.users", string="User")
+    user_id = fields.Many2one("res.users")
 
     offline_delay = fields.Integer(string="Offline Notification", default=1440)
     warning_delay = fields.Integer(string="Warning Notification", default=1440)

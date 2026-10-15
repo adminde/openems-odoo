@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="registration_email" model="mail.template">
         <field name="name">OpenEMS: Kunden Registrierung</field>
@@ -11,7 +11,7 @@
             name="lang"
         >{{object.user_ids[:1].get_mapped_language() or object.lang}}</field>
         <field name="subject">Registrierung erfolgreich</field>
-        <field name="auto_delete">false</field>
+        <field name="auto_delete" eval="False" />
         <field
             name="body_html"
         ><![CDATA[
