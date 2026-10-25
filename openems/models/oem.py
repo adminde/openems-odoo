@@ -34,6 +34,14 @@ class Oem(models.AbstractModel):
         """
         return {}
 
+    def api_key_brand(self) -> str:
+        """Brand part that leads every API key of this brand.
+
+        It defaults to the code, but model names allow no hyphen, so a brand
+        whose keys carry one (e.g. 'th-e') returns it here.
+        """
+        return self._code
+
     def product_types(self) -> list[tuple[str, str]]:
         """Selection values a brand contributes to 'openems.device.producttype'.
 

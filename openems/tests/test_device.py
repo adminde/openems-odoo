@@ -1,4 +1,5 @@
 import re
+from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
 
@@ -25,6 +26,15 @@ class TestDevice(TransactionCase):
             self.assertTrue(
                 re.match(r"^([A-Z0-9]{4}-){3}[A-Z0-9]{4}$", device.setup_password)
             )
+
+    def test_api_key_carries_the_brand_of_the_oem(self):
+        # Model names allow no hyphen, so the brand of the key can differ from
+        # the code of the OEM.
+        brand = type(self.env["openems.oem.openems"])
+        with patch.object(brand, "api_key_brand", return_value="open-ems"):
+            device = self.Device.create({"comment": "D", "oem": "openems"})
+        self.assertTrue(device.apikey.startswith("open-ems_prod_"))
+        self.assertEqual(len(device.apikey), 128)
 
     def test_constraint_names_are_kept(self):
         # Databases created with the former _sql_constraints carry these

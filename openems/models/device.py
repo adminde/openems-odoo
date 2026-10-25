@@ -311,13 +311,11 @@ class Device(models.Model):
 
     @api.model
     def _generate_api_key(self, vals):
-        oem = vals.get("oem") or self._compute_oem_default()
-        target = (
-            self.__get_oem(oem)
-            .api_key_prefixes()
-            .get(vals.get("producttype") or "openems-edge", "prod")
+        brand = self.__get_oem(vals.get("oem") or self._compute_oem_default())
+        target = brand.api_key_prefixes().get(
+            vals.get("producttype") or "openems-edge", "prod"
         )
-        prefix = f"{oem}_{target}_"
+        prefix = f"{brand.api_key_brand()}_{target}_"
 
         # Initialize a flag to indicate whether the generated key is unique
         is_unique = False
