@@ -14,8 +14,8 @@ upstream `OpenEMS/odoo-openems` and `adminde` a personal fork, never push to eit
 | Read                                       | When                                    |
 | ------------------------------------------ | --------------------------------------- |
 | [README.md](README.md)                     | What the addon offers, local setup      |
-| [docs/development.md](docs/development.md) | Setup, gate, tests, translations        |
 | [.agents/rules.md](.agents/rules.md)       | Development standard for agents, always |
+| [docs/development.md](docs/development.md) | Setup, gate, tests, translations        |
 
 Skills in `.agents/skills/`: `odoo-addon` and `odoo-tests` for this repository, the
 others for the development standard in [.agents/rules.md](.agents/rules.md).
