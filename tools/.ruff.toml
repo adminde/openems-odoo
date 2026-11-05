@@ -1,0 +1,7 @@
+# tools/ holds no addons: repository rules, but longer lines. The gate checks the exit code
+# of every subprocess itself where it matters.
+extend = "../.ruff.toml"
+line-length = 120
+
+[lint]
+ignore = ["PLW1510"]

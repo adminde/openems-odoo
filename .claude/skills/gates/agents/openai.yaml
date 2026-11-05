@@ -1,0 +1,6 @@
+interface:
+  display_name: "Gates"
+  short_description: "verify.ps1, ratchets and the git flow"
+  default_prompt:
+    "Use $gates before merging: run tools/gates/verify.ps1, keep baselines shrinking,
+    follow the feature-branch and --no-ff flow."

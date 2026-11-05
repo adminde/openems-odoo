@@ -83,3 +83,11 @@ docs/_build/
 # Backup files
 *~
 *.swp
+
+# Agent skills are shared. The rest of .claude (worktrees, local settings) stays local.
+!/.claude/
+/.claude/*
+!/.claude/skills/
+
+# Report of the gate tools/gates/verify.py
+tools/gates/last-run.json

@@ -1,0 +1,3 @@
+# openems-odoo
+
+@AGENTS.md

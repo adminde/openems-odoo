@@ -44,6 +44,12 @@ repos:
         entry: found obsolete files; remove them
         files: '^(\.travis\.yml|\.t2d\.yml|CONTRIBUTING\.md|\.prettierrc\.yml|\.eslintrc\.yml)$'
         language: fail
+      - id: agent-skills-mirror
+        name: .claude/skills mirrors .agents/skills
+        entry: git diff --no-index --exit-code .agents/skills .claude/skills
+        language: system
+        pass_filenames: false
+        files: ^\.(agents|claude)/skills/
   - repo: https://github.com/sbidoul/whool
     rev: v1.3
     hooks:
@@ -131,10 +137,13 @@ repos:
     hooks:
       - id: pylint_odoo
         name: pylint with optional checks
+        # tools/ holds no addons, only the gate
+        exclude: ^tools/
         args:
           - --rcfile=.pylintrc
           - --exit-zero
         verbose: true
       - id: pylint_odoo
+        exclude: ^tools/
         args:
           - --rcfile=.pylintrc-mandatory
