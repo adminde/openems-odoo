@@ -51,4 +51,200 @@
         <field name="perm_unlink" eval="False" />
     </record>
 
+    <!--
+        Portal and internal users read the records below only for devices they may
+        read, while the OpenEMS readers and managers read all of them. Group rules
+        are combined with OR, so the rule of the readers lifts the restriction for
+        every user in that group.
+    -->
+    <record id="openems_device_user_role_portal" model="ir.rule">
+        <field name="name">Device roles: portal and internal users read only own device roles</field>
+        <field name="model_id" ref="openems.model_openems_device_user_role" />
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_device_user_role_reader" model="ir.rule">
+        <field name="name">Device roles: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_device_user_role" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_alerting_portal" model="ir.rule">
+        <field name="name">Alerting: portal and internal users read only own alerting entries</field>
+        <field name="model_id" ref="openems.model_openems_alerting" />
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_alerting_reader" model="ir.rule">
+        <field name="name">Alerting: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_alerting" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_systemmessage_portal" model="ir.rule">
+        <field name="name">System messages: portal and internal users read only system messages of their devices</field>
+        <field name="model_id" ref="openems.model_openems_systemmessage" />
+        <field name="domain_force">['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_systemmessage_reader" model="ir.rule">
+        <field name="name">System messages: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_systemmessage" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_openemsconfigupdate_portal" model="ir.rule">
+        <field name="name">Configuration updates: portal and internal users read only configuration updates of their devices</field>
+        <field name="model_id" ref="openems.model_openems_openemsconfigupdate" />
+        <field name="domain_force">['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_openemsconfigupdate_reader" model="ir.rule">
+        <field name="name">Configuration updates: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_openemsconfigupdate" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_setup_protocol_portal" model="ir.rule">
+        <field name="name">Setup protocols: portal and internal users read only setup protocols of their devices</field>
+        <field name="model_id" ref="openems.model_openems_setup_protocol" />
+        <field name="domain_force">['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_setup_protocol_reader" model="ir.rule">
+        <field name="name">Setup protocols: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_setup_protocol" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_setup_protocol_production_lot_portal" model="ir.rule">
+        <field name="name">Setup protocol serial numbers: portal and internal users read only serial numbers of the setup protocols of their devices</field>
+        <field name="model_id" ref="openems.model_openems_setup_protocol_production_lot" />
+        <field name="domain_force">['|', ('setup_protocol_id.device_id.user_role_ids.user_id', 'in', [user.id]), ('setup_protocol_id.device_id.alerting_settings.user_id', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_setup_protocol_production_lot_reader" model="ir.rule">
+        <field name="name">Setup protocol serial numbers: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_setup_protocol_production_lot" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_setup_protocol_item_portal" model="ir.rule">
+        <field name="name">Setup protocol items: portal and internal users read only items of the setup protocols of their devices</field>
+        <field name="model_id" ref="openems.model_openems_setup_protocol_item" />
+        <field name="domain_force">['|', ('setup_protocol_id.device_id.user_role_ids.user_id', 'in', [user.id]), ('setup_protocol_id.device_id.alerting_settings.user_id', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_setup_protocol_item_reader" model="ir.rule">
+        <field name="name">Setup protocol items: readers read all</field>
+        <field name="model_id" ref="openems.model_openems_setup_protocol_item" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_production_lot_portal" model="ir.rule">
+        <field name="name">Serial numbers: portal and internal users read only serial numbers of their devices</field>
+        <field name="model_id" ref="stock.model_stock_lot" />
+        <field name="domain_force">['|', ('device_ids.user_role_ids.user_id', 'in', [user.id]), ('device_ids.alerting_settings.user_id', 'in', [user.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal')), (4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="openems_production_lot_reader" model="ir.rule">
+        <field name="name">Serial numbers: readers read all</field>
+        <field name="model_id" ref="stock.model_stock_lot" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_openems_reader'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!--
+        The rule of the internal users above restricts every user who reads serial
+        numbers, also those whose access comes from the inventory app.
+    -->
+    <record id="openems_production_lot_stock_user" model="ir.rule">
+        <field name="name">Serial numbers: inventory users read all</field>
+        <field name="model_id" ref="stock.model_stock_lot" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
 </odoo>

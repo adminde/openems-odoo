@@ -2,7 +2,7 @@ from odoo import http
 from odoo.http import request
 
 class User(http.Controller):
-    @http.route("/openems_backend/sendRegistrationEmail", type="json", auth="user")
+    @http.route("/openems_backend/sendRegistrationEmail", type="json", auth="openems_backend")
     def index(self, userId, password=None, oem: str = ''):
         user_model = request.env["res.users"]
         user_record = user_model.search_read([("id", "=", userId)], ["partner_id"])

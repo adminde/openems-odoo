@@ -30,7 +30,7 @@ class Alerting(http.Controller):
     __logger = logging.getLogger("Alerting")
     __datetime_format = "%Y-%m-%d %H:%M:%S"
 
-    @http.route("/openems_backend/mail/alerting_sum_state", type="json", auth="user")
+    @http.route("/openems_backend/mail/alerting_sum_state", type="json", auth="openems_backend")
     def sum_state_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_sum_state_params(sentAt, params)
         update_func = lambda role, at: { role.write({"sum_state_last_notification": at})}
@@ -46,7 +46,7 @@ class Alerting(http.Controller):
                   
         return {"status": "success", "mails_sent": mails_sent}
 
-    @http.route("/openems_backend/mail/alerting_offline", type="json", auth="user")
+    @http.route("/openems_backend/mail/alerting_offline", type="json", auth="openems_backend")
     def offline_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_offline_params(sentAt, params)
         update_func = lambda role, at: { role.write({"offline_last_notification": at})}

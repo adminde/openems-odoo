@@ -5,7 +5,7 @@ from odoo.http import request
 
 
 class SetupProtocol(http.Controller):
-    @http.route("/openems_backend/sendSetupProtocolEmail", type="json", auth="user")
+    @http.route("/openems_backend/sendSetupProtocolEmail", type="json", auth="openems_backend")
     def index(self, setupProtocolId, edgeId):
         setup_protocol_model = request.env["openems.setup_protocol"]
         setup_protocol_record = setup_protocol_model.search_read(
@@ -64,7 +64,7 @@ class SetupProtocol(http.Controller):
 
         return templates
 
-    @http.route('/openems_backend/get_latest_setup_protocol', type='json', auth='user')
+    @http.route('/openems_backend/get_latest_setup_protocol', type='json', auth='openems_backend')
     def get_latest_setup_protocol(self, external_uid, edge_name):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
