@@ -28,6 +28,10 @@ The branch `18.0` holds the addon for Odoo 18.0, the branch `20.0` the one for O
 | `pwsh tools/gates/verify.ps1` | Every stage below in one run, report in `tools/gates/last-run.json`                                            | Before every push and every merge |
 | `pre-commit run --all-files`  | OCA module and `.po` checks, generated `requirements.txt`, ruff, pylint-odoo, prettier, eslint, whitespace, LF | Before every commit               |
 
+After a merge of the newest `oros/<series>` the diff decides whether the gate runs
+again, and a change to documentation, agent rules, comments or message texts alone runs
+pre-commit instead (`AGENTS.md`, section Always).
+
 `tools/gates/verify.ps1` hands over to `tools/gates/verify.py`
 (`python tools/gates/verify.py` works the same). Exit 0 is green, 1 red, 2 an
 environment error such as a missing tool. Its stages:

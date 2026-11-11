@@ -44,22 +44,32 @@ gate in the background.
 - Check every framework call that is new to the code against the source of the series of
   the branch on `raw.githubusercontent.com/odoo/odoo/<series>`.
 - Run `tools/gates/verify.ps1` before every push. A change is done only when
-  `tools/gates/verify.ps1` is green. GitHub Actions are never used.
+  `tools/gates/verify.ps1` is green. GitHub Actions are never used. A change that
+  touches only documentation, agent rules, comments or message texts runs pre-commit
+  instead, plus the stages `unreleased-deps` and `manifests` on their own when it
+  touches `tools/gates/`.
 - Say which checks ran and which were not checked, Hoot tests above all.
 - Work on `feature/<name>` or `fix/<name>`, cut from `oros/<series>`, and bring it into
   `18.0` or `20.0` only through a pull request on `oros-energy/openems-odoo`, never by a
   local merge into the series branch or a push to it. Before the pull request, merge the
-  newest `oros/<series>` into the branch, since other sessions merge in between, run the
-  gate and state its result per stage in the description. A pull request is merged as a
-  merge commit (`gh pr merge --merge --delete-branch`) and only while the gate of its
-  newest commit is green, run by an agent, since there is no CI. Use a worktree of your
-  own when other sessions share the checkout, and never touch their uncommitted changes.
+  newest `oros/<series>` into the branch, since other sessions merge in between. After
+  that merge, judge from the diff whether the gate has to run again before running it.
+  It runs again when the commits from `oros/<series>` or the resolution of a conflict
+  touch an addon of the branch or one of its dependencies, the pins in
+  `tools/gates/oca-addons.json`, the requirements or the gate itself. When they touch
+  only other addons or only documentation, the last green gate of the branch counts. The
+  description of the pull request states the result per stage, the commit the gate ran
+  on and, when it was not run again, why. A pull request is merged as a merge commit
+  (`gh pr merge --merge --delete-branch`) and only while that gate is green, run by an
+  agent, since there is no CI. Use a worktree of your own when other sessions share the
+  checkout, and never touch their uncommitted changes.
 - Clean up as soon as the work is done, at the latest right after the pull request is
   merged: remove your worktree, delete your merged branches locally and on `oros`, and
   remove every container, volume, filestore and build output that the work created.
   After a gate run `docker ps -a --filter label=openems-odoo.gate` is empty. Keep only
   what the next run reuses: the caches under `%LOCALAPPDATA%\oros-odoo` and the
-  PostgreSQL image of the gate. Nothing of the work may be left for Adrian to clean up.
+  PostgreSQL image of the gate. Nothing of the work may be left for the operator to
+  clean up.
 - Write commit messages as one English sentence in the imperative, for example
   `Keep the API key of a device when its user is archived`. Published history is never
   rewritten, its older German messages stay.
@@ -105,6 +115,13 @@ values["raw"] = pdf
 # ir.attachment drops an unknown datas without error, so the mail would carry an empty PDF.
 values["raw"] = pdf
 ```
+
+Never name an ADR by its number outside `docs/` and the agent rules: not in comments,
+docstrings, messages, logs, manifests, addon READMEs, data files, translations or
+anything written into a database, such as the description of a record. A number means
+nothing to the reader there and points to another decision in another repository. Nor
+point to a decision in words, such as "as decided" or "as agreed". Everything was
+decided at some point, so such a phrase tells nothing. State the reason itself instead.
 
 ### Development standard
 

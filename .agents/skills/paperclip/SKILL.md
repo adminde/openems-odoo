@@ -112,7 +112,7 @@ projects.
   says what is done, the gate with numbers and what is open. Never claim what was not
   seen.
 - **Docker:** on the workstation Docker runs only the PostgreSQL container of the gate,
-  which the gate removes after every run (ADR 0010).
+  which the gate removes after every run.
 
 ## Interactive (operator in Claude Code or Codex)
 

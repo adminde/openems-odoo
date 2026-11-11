@@ -53,8 +53,9 @@ description:
 4. Push the branch and open a pull request on GitHub in the company GitHub organisation.
    The local gate is the CI and must be green.
 5. Merge the pull request as a merge commit (`gh pr merge --merge --delete-branch`) only
-   while the gate of its newest commit is green, run by an agent. No squash merge, no
-   rebase merge, no local merge into the default branch.
+   while the gate of the branch is green, run by an agent. After a merge of the newest
+   series branch the diff decides whether the gate runs again (`AGENTS.md`, section
+   Always). No squash merge, no rebase merge, no local merge into the default branch.
 6. The environment variable that allows commits on `main` is set only with a stated
    reason (for example the empty root commit of a new repository).
 

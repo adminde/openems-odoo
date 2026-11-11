@@ -31,9 +31,10 @@ Answer these questions in the first status message. No code without these answer
    share the checkout. When others have open changes, stage only your own files one by
    one.
 6. **Process?** This repository has no Paperclip project at present, so work runs in
-   interactive sessions. When it gets one, work that runs without Adrian is steered
-   through Paperclip (skill `paperclip`). In Claude Code it runs with oh-my-claudecode.
-   Delegated tasks name the skill of the field and the rules that apply.
+   interactive sessions. When it gets one, work that runs without the operator is
+   steered through Paperclip (skill `paperclip`). In Claude Code it runs with
+   oh-my-claudecode. Delegated tasks name the skill of the field and the rules that
+   apply.
 
 ## Principles
 

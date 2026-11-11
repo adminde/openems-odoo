@@ -40,7 +40,10 @@ every stage that is not checked.
 ## Before every push
 
 1. `pwsh tools/gates/verify.ps1` exits 0. Name every stage that is not checked. A run
-   with `odoo-tests` takes several minutes, start it in the background.
+   with `odoo-tests` takes several minutes, start it in the background. A change that
+   touches only documentation, agent rules, comments or message texts runs pre-commit
+   instead, plus the stages `unreleased-deps` and `manifests` on their own when it
+   touches `tools/gates/` (commands under When the gate is red).
 2. When `odoo-tests` is red, read its findings: every failed test and every `WARNING` or
    `ERROR` line outside `checklog-odoo.cfg`. A test that expects a warning captures it
    with `assertLogs`.
