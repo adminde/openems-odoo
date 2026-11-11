@@ -1,1 +1,7 @@
-from . import test_access, test_backend_controller, test_device
+from . import (
+    test_access,
+    test_backend_caller,
+    test_backend_controller,
+    test_device,
+    test_device_children_access,
+)

@@ -11,7 +11,7 @@ ROUTE_DEPRECATED = "/openems_backend/sendRegistrationEmail"
 class User(http.Controller):
     __logger = logging.getLogger(__name__)
 
-    @http.route([ROUTE, ROUTE_DEPRECATED], type="jsonrpc", auth="user")
+    @http.route([ROUTE, ROUTE_DEPRECATED], type="jsonrpc", auth="openems_backend")
     def index(self, userId, password=None, oem: str = ""):
         if request.httprequest.path == ROUTE_DEPRECATED:
             self.__logger.warning(
@@ -36,7 +36,9 @@ class User(http.Controller):
         template.with_context(password=password).send_mail(res_id=partner_id[0])
         return {}
 
-    @http.route("/openems_backend/set_user_settings", type="jsonrpc", auth="user")
+    @http.route(
+        "/openems_backend/set_user_settings", type="jsonrpc", auth="openems_backend"
+    )
     def set_user_settings(self, userId, settings):
         user = request.env["res.users"].search([("login", "=", userId)], limit=1)
         if not user:

@@ -6,27 +6,35 @@ access_openems_device_manager,access_openems_device_manager,openems.device,opene
 access_openems_device_tag_portal,access_openems_device_tag_portal,openems.device_tag,base.group_portal,r,
 access_openems_device_tag_user,access_openems_device_tag_user,openems.device_tag,base.group_user,r,
 access_openems_device_tag_manager,access_openems_device_tag_manager,openems.device_tag,openems.group_openems_manager,crud,
-access_openems_device_user_role_portal,access_openems_device_user_role_portal,openems.device_user_role,base.group_portal,r,
-access_openems_device_user_role_user,access_openems_device_user_role_user,openems.device_user_role,base.group_user,r,
+access_openems_device_user_role_portal,access_openems_device_user_role_portal,openems.device_user_role,base.group_portal,r,"[('user_id', '=', user.id)]"
+access_openems_device_user_role_user,access_openems_device_user_role_user,openems.device_user_role,base.group_user,r,"[('user_id', '=', user.id)]"
+access_openems_device_user_role_reader,access_openems_device_user_role_reader,openems.device_user_role,openems.group_openems_reader,r,
 access_openems_device_user_role_manager,access_openems_device_user_role_manager,openems.device_user_role,openems.group_openems_manager,crud,
-access_openems_alerting_portal,access_openems_alerting_portal,openems.alerting,base.group_portal,r,
-access_openems_alerting_user,access_openems_alerting_user,openems.alerting,base.group_user,r,
+access_openems_alerting_portal,access_openems_alerting_portal,openems.alerting,base.group_portal,r,"[('user_id', '=', user.id)]"
+access_openems_alerting_user,access_openems_alerting_user,openems.alerting,base.group_user,r,"[('user_id', '=', user.id)]"
+access_openems_alerting_reader,access_openems_alerting_reader,openems.alerting,openems.group_openems_reader,r,
 access_openems_alerting_manager,access_openems_alerting_manager,openems.alerting,openems.group_openems_manager,crud,
-access_openems_systemmessage_portal,access_openems_systemmessage_portal,openems.systemmessage,base.group_portal,r,
-access_openems_systemmessage_user,access_openems_systemmessage_user,openems.systemmessage,base.group_user,r,
+access_openems_systemmessage_portal,access_openems_systemmessage_portal,openems.systemmessage,base.group_portal,r,"['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_systemmessage_user,access_openems_systemmessage_user,openems.systemmessage,base.group_user,r,"['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_systemmessage_reader,access_openems_systemmessage_reader,openems.systemmessage,openems.group_openems_reader,r,
 access_openems_systemmessage_manager,access_openems_systemmessage_manager,openems.systemmessage,openems.group_openems_manager,crud,
-access_openems_openemsconfigupdate_portal,access_openems_openemsconfigupdate_portal,openems.openemsconfigupdate,base.group_portal,r,
-access_openems_openemsconfigupdate_user,access_openems_openemsconfigupdate_user,openems.openemsconfigupdate,base.group_user,r,
+access_openems_openemsconfigupdate_portal,access_openems_openemsconfigupdate_portal,openems.openemsconfigupdate,base.group_portal,r,"['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_openemsconfigupdate_user,access_openems_openemsconfigupdate_user,openems.openemsconfigupdate,base.group_user,r,"['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_openemsconfigupdate_reader,access_openems_openemsconfigupdate_reader,openems.openemsconfigupdate,openems.group_openems_reader,r,
 access_openems_openemsconfigupdate_manager,access_openems_openemsconfigupdate_manager,openems.openemsconfigupdate,openems.group_openems_manager,crud,
-access_openems_setup_protocol_portal,access_openems_setup_protocol_portal,openems.setup_protocol,base.group_portal,r,
-access_openems_setup_protocol_user,access_openems_setup_protocol_user,openems.setup_protocol,base.group_user,r,
+access_openems_setup_protocol_portal,access_openems_setup_protocol_portal,openems.setup_protocol,base.group_portal,r,"['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_setup_protocol_user,access_openems_setup_protocol_user,openems.setup_protocol,base.group_user,r,"['|', ('device_id.user_role_ids.user_id', 'in', [user.id]), ('device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_setup_protocol_reader,access_openems_setup_protocol_reader,openems.setup_protocol,openems.group_openems_reader,r,
 access_openems_setup_protocol_manager,access_openems_setup_protocol_manager,openems.setup_protocol,openems.group_openems_manager,crud,
-access_openems_setup_protocol_production_lot_portal,access_openems_setup_protocol_production_lot_portal,openems.setup_protocol_production_lot,base.group_portal,r,
-access_openems_setup_protocol_production_lot_user,access_openems_setup_protocol_production_lot_user,openems.setup_protocol_production_lot,base.group_user,r,
+access_openems_setup_protocol_production_lot_portal,access_openems_setup_protocol_production_lot_portal,openems.setup_protocol_production_lot,base.group_portal,r,"['|', ('setup_protocol_id.device_id.user_role_ids.user_id', 'in', [user.id]), ('setup_protocol_id.device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_setup_protocol_production_lot_user,access_openems_setup_protocol_production_lot_user,openems.setup_protocol_production_lot,base.group_user,r,"['|', ('setup_protocol_id.device_id.user_role_ids.user_id', 'in', [user.id]), ('setup_protocol_id.device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_setup_protocol_production_lot_reader,access_openems_setup_protocol_production_lot_reader,openems.setup_protocol_production_lot,openems.group_openems_reader,r,
 access_openems_setup_protocol_production_lot_manager,access_openems_setup_protocol_production_lot_manager,openems.setup_protocol_production_lot,openems.group_openems_manager,crud,
-access_openems_setup_protocol_item_portal,access_openems_setup_protocol_item_portal,openems.setup_protocol_item,base.group_portal,r,
-access_openems_setup_protocol_item_user,access_openems_setup_protocol_item_user,openems.setup_protocol_item,base.group_user,r,
+access_openems_setup_protocol_item_portal,access_openems_setup_protocol_item_portal,openems.setup_protocol_item,base.group_portal,r,"['|', ('setup_protocol_id.device_id.user_role_ids.user_id', 'in', [user.id]), ('setup_protocol_id.device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_setup_protocol_item_user,access_openems_setup_protocol_item_user,openems.setup_protocol_item,base.group_user,r,"['|', ('setup_protocol_id.device_id.user_role_ids.user_id', 'in', [user.id]), ('setup_protocol_id.device_id.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_setup_protocol_item_reader,access_openems_setup_protocol_item_reader,openems.setup_protocol_item,openems.group_openems_reader,r,
 access_openems_setup_protocol_item_manager,access_openems_setup_protocol_item_manager,openems.setup_protocol_item,openems.group_openems_manager,crud,
-access_openems_production_lot_portal,access_openems_production_lot_portal,stock.lot,base.group_portal,r,
-access_openems_production_lot_user,access_openems_production_lot_user,stock.lot,base.group_user,r,
+access_openems_production_lot_portal,access_openems_production_lot_portal,stock.lot,base.group_portal,r,"['|', ('device_ids.user_role_ids.user_id', 'in', [user.id]), ('device_ids.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_production_lot_user,access_openems_production_lot_user,stock.lot,base.group_user,r,"['|', ('device_ids.user_role_ids.user_id', 'in', [user.id]), ('device_ids.alerting_settings.user_id', 'in', [user.id])]"
+access_openems_production_lot_reader,access_openems_production_lot_reader,stock.lot,openems.group_openems_reader,r,
 access_openems_production_lot_manager,access_openems_production_lot_manager,stock.lot,openems.group_openems_manager,r,

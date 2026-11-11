@@ -70,7 +70,7 @@ class OpenemsBackend(http.Controller):
         operators.extend(query_domains)
         return operators
 
-    @http.route("/openems_backend/info", auth="user", type="jsonrpc")
+    @http.route("/openems_backend/info", auth="openems_backend", type="jsonrpc")
     def index(self, external_uid):
         # Get user
         res_users = http.request.env["res.users"].sudo()
@@ -130,7 +130,9 @@ class OpenemsBackend(http.Controller):
             "devices": [],
         }
 
-    @http.route("/openems_backend/get_edge_with_role", auth="user", type="jsonrpc")
+    @http.route(
+        "/openems_backend/get_edge_with_role", auth="openems_backend", type="jsonrpc"
+    )
     def get_edge_with_role(self, external_uid, edge_id: str):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
@@ -212,7 +214,7 @@ class OpenemsBackend(http.Controller):
 
         return dev
 
-    @http.route("/openems_backend/get_edges", auth="user", type="jsonrpc")
+    @http.route("/openems_backend/get_edges", auth="openems_backend", type="jsonrpc")
     def get_edges(self, external_uid, limit, page, query=None, searchParams=None):
         # Get user
         res_users = http.request.env["res.users"].sudo()

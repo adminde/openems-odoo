@@ -35,7 +35,11 @@ class SumStateMessage(Message):
 class Alerting(http.Controller):
     __logger = logging.getLogger("Alerting")
 
-    @http.route("/openems_backend/mail/alerting_sum_state", type="jsonrpc", auth="user")
+    @http.route(
+        "/openems_backend/mail/alerting_sum_state",
+        type="jsonrpc",
+        auth="openems_backend",
+    )
     def sum_state_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_sum_state_params(sentAt, params)
 
@@ -57,7 +61,9 @@ class Alerting(http.Controller):
 
         return {"status": "success", "mails_sent": mails_sent}
 
-    @http.route("/openems_backend/mail/alerting_offline", type="jsonrpc", auth="user")
+    @http.route(
+        "/openems_backend/mail/alerting_offline", type="jsonrpc", auth="openems_backend"
+    )
     def offline_alerting(self, sentAt: str, params: list[dict]) -> dict:
         msgs = self.__get_offline_params(sentAt, params)
 
