@@ -26,10 +26,13 @@ Answer these questions in the first status message. No code without these answer
    changed here) or `tools/gates/`.
 4. **Which gate proves it?** `tools/gates/verify.ps1`. If no stage covers the new
    invariant, the gate is part of the work.
-5. **Branch?** Nobody works on `18.0` or `20.0` directly. Create `feature/<name>` or
-   `fix/<name>` from `oros/<series>`, in a worktree of your own when other sessions
-   share the checkout. When others have open changes, stage only your own files one by
-   one.
+5. **Branch?** Nobody works on `18.0` or `20.0` directly. A change that applies to the
+   code of `origin/18.0` starts on `feature/<name>` or `fix/<name>` from `origin/18.0`
+   and reaches each series through an integration branch `<branch>-18.0` or
+   `<branch>-20.0` from `oros/<series>`. A change that builds only on code of the fork
+   starts from `oros/<series>` (`AGENTS.md`, section Branches). Work in a worktree of
+   your own when other sessions share the checkout. When others have open changes, stage
+   only your own files one by one.
 6. **Process?** This repository has no Paperclip project at present, so work runs in
    interactive sessions. When it gets one, work that runs without the operator is
    steered through Paperclip (skill `paperclip`). In Claude Code it runs with
