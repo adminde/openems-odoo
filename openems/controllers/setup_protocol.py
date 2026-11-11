@@ -10,7 +10,7 @@ ROUTE_DEPRECATED = "/openems_backend/sendSetupProtocolEmail"
 
 
 class SetupProtocol(http.Controller):
-    @http.route([ROUTE, ROUTE_DEPRECATED], type="jsonrpc", auth="user")
+    @http.route([ROUTE, ROUTE_DEPRECATED], type="jsonrpc", auth="openems_backend")
     def index(self, setupProtocolId, edgeId):
         if request.httprequest.path == ROUTE_DEPRECATED:
             _logger.warning(
@@ -65,7 +65,9 @@ class SetupProtocol(http.Controller):
         return {}
 
     @http.route(
-        "/openems_backend/get_latest_setup_protocol", type="jsonrpc", auth="user"
+        "/openems_backend/get_latest_setup_protocol",
+        type="jsonrpc",
+        auth="openems_backend",
     )
     def get_latest_setup_protocol(self, external_uid, edge_name):
         res_users = http.request.env["res.users"].sudo()
