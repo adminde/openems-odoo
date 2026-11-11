@@ -1,5 +1,7 @@
 import json
 
+import requests
+
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from .common import create_device_with_children
@@ -84,11 +86,22 @@ class TestBackendCaller(HttpCase):
 
     def _post(self, route, params):
         payload = {"jsonrpc": "2.0", "method": "call", "id": 0, "params": params}
-        return self.url_open(
-            route,
-            data=json.dumps(payload),
-            headers={"Content-Type": "application/json"},
-        )
+        # Odoo refuses a caller during authentication, before it reads the body,
+        # and closes the connection with the body unread. Windows then resets the
+        # connection and at times drops the answer before the client has read it.
+        for attempt in range(3):
+            try:
+                return self.url_open(
+                    route,
+                    data=json.dumps(payload),
+                    headers={"Content-Type": "application/json"},
+                )
+            except (
+                requests.exceptions.ConnectionError,
+                requests.exceptions.ChunkedEncodingError,
+            ):
+                if attempt == 2:
+                    raise
 
     def _assert_refused(self, user):
         self.authenticate(user.login, user.login)

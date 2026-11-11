@@ -95,13 +95,7 @@ class TestDeviceChildrenAccess(TransactionCase):
         self.assertEqual(
             device.setup_protocol_ids.item_ids, self.device_a["protocol_item"]
         )
-        # The roles of a readable device list the ids of the roles of other users
-        # too, but their contents stay closed to the portal user.
-        self.assertIn(self.device_a["role"], device.user_role_ids)
-        foreign = device.user_role_ids - self.device_a["role"]
-        self.assertEqual(foreign, self.employee_role.with_user(self.portal))
-        with self.assertRaises(AccessError):
-            foreign.read(["role"])
+        self.assertEqual(device.user_role_ids, self.device_a["role"])
 
     def test_internal_user_without_group_behaves_like_portal_user(self):
         for key, model in CHILD_MODELS.items():
