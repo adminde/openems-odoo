@@ -32,6 +32,18 @@ class OpenemsBackend(http.Controller):
         return labels.get(producttype, producttype)
 
     @staticmethod
+    def __role_without_device_role(user_rec, manager_group_id) -> str:
+        """Role of a user on a device where they have no role of their own.
+
+        Managers administer every device. Everybody else gets the global role
+        of their user, the same fallback the role shown on an alerting entry
+        uses in Odoo.
+        """
+        if manager_group_id in user_rec["all_group_ids"]:
+            return "admin"
+        return user_rec["global_role"]
+
+    @staticmethod
     def __filter_domains(search_params) -> list:
         domains = []
         if not search_params:
@@ -98,11 +110,7 @@ class OpenemsBackend(http.Controller):
 
         settings = user_rec["settings"] if user_rec.get("settings") else "{}"
 
-        # Get user attributes
-        global_role = user_rec["global_role"]
-        if manager_group_id in user_rec["all_group_ids"]:
-            # Manager group
-            global_role = "admin"
+        global_role = self.__role_without_device_role(user_rec, manager_group_id)
 
         has_multiple_edges = False
         if (
@@ -137,18 +145,9 @@ class OpenemsBackend(http.Controller):
         res_users = http.request.env["res.users"].sudo()
         user_rec = res_users.search_read(
             [("oauth_uid", "=", external_uid)],
-            ["login", "name", "all_group_ids"],
+            ["login", "name", "all_group_ids", "global_role"],
         )[0]
-
-        # Get res group model
-        res_groups_model = http.request.env["res.groups"].sudo()
-
-        # Get Manager and Reader group
-        manager_group = res_groups_model.env.ref("openems.group_openems_manager")
-        reader_group = res_groups_model.env.ref("openems.group_openems_reader")
-
-        manager_group_id = manager_group["id"]
-        reader_group_id = reader_group["id"]
+        manager_group_id = http.request.env.ref("openems.group_openems_manager").id
 
         # get devices for which the user has permissions
         device_model = http.request.env["openems.device"]
@@ -182,16 +181,7 @@ class OpenemsBackend(http.Controller):
             ["id", "role"],
         )
 
-        # Set user role per group
-        role = "guest"
-        if manager_group_id in user_rec["all_group_ids"]:
-            # Manager group
-            role = "admin"
-        elif reader_group_id in user_rec["all_group_ids"]:
-            # Reader group
-            role = "guest"
-
-        # Set specific user role
+        role = self.__role_without_device_role(user_rec, manager_group_id)
         if len(device_user_roles) > 0:
             role = device_user_roles[0]["role"]
 
@@ -222,16 +212,7 @@ class OpenemsBackend(http.Controller):
             [("oauth_uid", "=", external_uid)],
             ["login", "name", "all_group_ids", "global_role"],
         )[0]
-
-        # Get res group model
-        res_groups_model = http.request.env["res.groups"].sudo()
-
-        # Get Manager and Reader group
-        manager_group = res_groups_model.env.ref("openems.group_openems_manager")
-        reader_group = res_groups_model.env.ref("openems.group_openems_reader")
-
-        manager_group_id = manager_group["id"]
-        reader_group_id = reader_group["id"]
+        manager_group_id = http.request.env.ref("openems.group_openems_manager").id
 
         # Get specific Device roles
         device_user_role_model = http.request.env["openems.device_user_role"]
@@ -267,16 +248,7 @@ class OpenemsBackend(http.Controller):
         )
         devs = []
         for device_rec in devices:
-            # Set user role per group
-            role = "guest"
-            if manager_group_id in user_rec["all_group_ids"]:
-                # Manager group
-                role = "admin"
-            elif reader_group_id in user_rec["all_group_ids"]:
-                # Reader group
-                role = "guest"
-
-            # Set specific user role
+            role = self.__role_without_device_role(user_rec, manager_group_id)
             for device_role_id in device_rec["user_role_ids"]:
                 for user_role_id in user_role_ids:
                     if device_role_id == user_role_id["id"]:
