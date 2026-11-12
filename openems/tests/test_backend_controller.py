@@ -85,6 +85,36 @@ class TestBackendController(HttpCase):
         self.assertEqual(result["role"], "owner")
         self.assertEqual(result["producttype"], "OpenEMS Edge")
 
+    def _role(self, external_uid):
+        result = self.make_jsonrpc_request(
+            "/openems_backend/get_edge_with_role",
+            {"external_uid": external_uid, "edge_id": self.device.name},
+        )
+        edges = self._get_edges(external_uid=external_uid, query=self.device.name)
+        roles = [edge["role"] for edge in edges if edge["name"] == self.device.name]
+        self.assertEqual(roles, [result["role"]])
+        return result["role"]
+
+    def test_role_without_device_role_falls_back_to_global_role(self):
+        new_test_user(
+            self.env,
+            "openems_backend_reader",
+            groups="base.group_user,openems.group_openems_reader",
+            oauth_uid="external-reader",
+            global_role="installer",
+        )
+        self.assertEqual(self._role("external-reader"), "installer")
+        self.assertEqual(self._role("external-manager"), "admin")
+
+    def test_device_role_comes_before_groups_and_global_role(self):
+        self.manager.global_role = "owner"
+        self.env["openems.device_user_role"].create(
+            {"device_id": self.device.id, "user_id": self.manager.id, "role": "guest"}
+        )
+        self.owner.global_role = "installer"
+        self.assertEqual(self._role("external-manager"), "guest")
+        self.assertEqual(self._role("external-owner"), "owner")
+
     def test_get_edges_query_order_and_pages(self):
         devices = self.env["openems.device"].create(
             [
