@@ -769,6 +769,12 @@ msgid ""
 msgstr ""
 
 #. module: openems
+#. odoo-python
+#: code:addons/openems/models/device.py:0
+msgid "%(user)s may not receive the alarms of %(device)s. Give them a role on the device or the group Manager or Read access first."
+msgstr "%(user)s darf keine Benachrichtigungen zu %(device)s erhalten. Dafür braucht es zuerst eine Rolle auf dem Gerät oder die Gruppe Manager oder Lesezugriff."
+
+#. module: openems
 #: model:ir.model.fields,field_description:openems.field_openems_device__apikey
 msgid "API-Key"
 msgstr ""
@@ -1628,6 +1634,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:openems.openems_systemmessage_tree
 msgid "Users"
 msgstr ""
+
+#. module: openems
+#: model:ir.model.fields,field_description:openems.field_openems_device__alerting_user_ids
+msgid "Users Allowed for Alerting"
+msgstr "Für Benachrichtigungen zugelassene Benutzer"
 
 #. module: openems
 #: model:ir.model.fields,field_description:openems.field_openems_setup_protocol_item__value
