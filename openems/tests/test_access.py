@@ -30,8 +30,11 @@ class TestAccess(TransactionCase):
         cls.env["openems.device_user_role"].create(
             {"device_id": cls.own.id, "user_id": cls.user.id, "role": "owner"}
         )
-        cls.env["openems.alerting"].create(
-            {"device_id": cls.alerted.id, "user_id": cls.portal.id}
+        # The constraint refuses an alerting entry without a role, so it is
+        # written past the ORM to show that the record rules grant nothing for it.
+        cls.env.cr.execute(
+            "INSERT INTO openems_alerting (device_id, user_id) VALUES (%s, %s)",
+            (cls.alerted.id, cls.portal.id),
         )
 
     def _visible(self, user):
@@ -42,8 +45,8 @@ class TestAccess(TransactionCase):
     def test_user_sees_devices_with_role(self):
         self.assertEqual(self._visible(self.user), self.own)
 
-    def test_portal_sees_devices_with_alerting(self):
-        self.assertEqual(self._visible(self.portal), self.alerted)
+    def test_portal_sees_no_device_through_alerting(self):
+        self.assertFalse(self._visible(self.portal))
 
     def test_reader_sees_all_devices(self):
         everything = self.own | self.alerted | self.other

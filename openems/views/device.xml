@@ -185,12 +185,16 @@
                         </page>
                         <page string="Alerting">
                             <group>
+                                <field name="alerting_user_ids" invisible="1" />
                                 <field
                                     name="alerting_settings"
                                     string="Alerting Settings"
                                 >
                                     <list editable="bottom">
-                                        <field name="user_id" />
+                                        <field
+                                            name="user_id"
+                                            domain="[('id', 'in', parent.alerting_user_ids)]"
+                                        />
                                         <field
                                             name="offline_last_notification"
                                             readonly="True"

@@ -88,6 +88,11 @@ class Device(models.Model):
     alerting_settings = fields.One2many(
         "openems.alerting", "device_id", string="Alerting", tracking=True
     )
+    alerting_user_ids = fields.Many2many(
+        "res.users",
+        compute="_compute_alerting_user_ids",
+        string="Users Allowed for Alerting",
+    )
     openems_config_update_ids = fields.One2many(
         "openems.openemsconfigupdate", "device_id", string="OpenEMS Config Updates"
     )
@@ -109,6 +114,14 @@ class Device(models.Model):
                 ]["create_date"]
             else:
                 rec.first_setup_protocol_date = None
+
+    @api.depends("user_role_ids.user_id")
+    def _compute_alerting_user_ids(self):
+        # The group Manager implies Read access, so its members are users of
+        # the reader group as well.
+        readers = self.env.ref("openems.group_openems_reader").sudo().all_user_ids
+        for rec in self:
+            rec.alerting_user_ids = rec.user_role_ids.user_id | readers
 
     @api.depends("name")
     def _compute_monitoring_url(self):
@@ -415,6 +428,29 @@ class DeviceUserRole(models.Model):
         required=True,
     )
 
+    def write(self, vals):
+        if "user_id" not in vals and "device_id" not in vals:
+            return super().write(vals)
+        alertings = self._get_alertings()
+        result = super().write(vals)
+        alertings._unlink_without_rights()
+        return result
+
+    def unlink(self):
+        alertings = self._get_alertings()
+        result = super().unlink()
+        alertings._unlink_without_rights()
+        return result
+
+    def _get_alertings(self):
+        """Alerting entries of the users of these roles on their devices."""
+        return self.env["openems.alerting"].sudo().search(
+            [
+                ("device_id", "in", self.device_id.ids),
+                ("user_id", "in", self.user_id.ids),
+            ]
+        )
+
 
 class OpenemsConfigUpdate(models.Model):
     _name = "openems.openemsconfigupdate"
@@ -476,6 +512,33 @@ class Alerting(models.Model):
         compute="_compute_user_role",
         store=False,
     )
+
+    @api.constrains("user_id", "device_id")
+    def _check_user_has_rights_on_device(self):
+        for rec in self.sudo():
+            if rec._lacks_rights():
+                raise ValidationError(
+                    self.env._(
+                        "%(user)s may not receive the alarms of %(device)s. Give"
+                        " them a role on the device or the group Manager or Read"
+                        " access first.",
+                        user=rec.user_id.name,
+                        device=rec.device_id.name,
+                    )
+                )
+
+    def _lacks_rights(self):
+        # An alarm tells about the state of an edge, so only users with rights
+        # on the edge may receive it.
+        self.ensure_one()
+        return (
+            self.user_id
+            and self.device_id
+            and self.user_id not in self.device_id.alerting_user_ids
+        )
+
+    def _unlink_without_rights(self):
+        self.exists().filtered(lambda rec: rec._lacks_rights()).unlink()
 
     @api.depends("device_id")
     def _compute_device_name(self):
