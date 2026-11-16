@@ -2,21 +2,27 @@
 name: gates
 description:
   Gates, architecture tests and the git flow in the repositories of the house. Run and
-  extend tools/gates/verify.ps1, maintain ratchet baselines and allowlists, keep the
-  gate inventory current, feature branch, pull request and merge, mandatory CI check.
-  Use before every merge, after refactorings, for "gate", "verify", "ArchTest",
-  "baseline", "allowlist", "CI red", "merge", "pull request".
+  extend tools/gates/check.py and odoo_tests.py, maintain ratchet baselines and
+  allowlists, keep the gate inventory current, feature branch, pull request and merge,
+  mandatory CI check. Use before every merge, after refactorings, for "gate", "verify",
+  "ArchTest", "baseline", "allowlist", "CI red", "merge", "pull request".
 ---
 
 # Gates and git flow
 
-## Contract of `tools/gates/verify.ps1`
+## Contract of the gate
 
-- One entry point per repository. It calls `tools/gates/verify.py`. Exit **0** green
-  (merge allowed), **1** red, **2** environment error.
-- Report to `tools/gates/last-run.json` (gitignored) with stages, result and duration.
-- This repository uses no GitHub Actions. CI is the local gate, so there is no stage
-  outside `verify.ps1`.
+- Two scripts, both Python. `tools/gates/check.py` runs the fast steps before every
+  commit, all of them or the ones named, and continues after a red one.
+  `tools/gates/odoo_tests.py` runs the Odoo tests once, on the final state of the branch
+  before the pull request, and tests the addons that the diff against `oros/20.0`
+  reaches. Exit **0** green (merge allowed), **1** red, **2** environment error.
+- Every step prints its own output. The Odoo tests write the full log to
+  `tools/gates/odoo-tests.log` and print a summary of what made them red.
+- Report to `tools/gates/last-run.json` (gitignored) with steps, result, duration and
+  commit.
+- This repository uses no GitHub Actions. CI is the local gate, so there is no step
+  outside these two scripts.
 - Target stages: `build`, `format`, `test`, `arch`, `vuln`, `ui-class-origin`,
   `ui-acceptance`, `ui-demo-text`, `shared-consumption`, `agent-rules-current`. Missing
   stages are work packages, not silent omissions.
@@ -47,15 +53,15 @@ description:
    `feature/<Ticket>` in the worktree Paperclip created (skill `paperclip`). Worktrees
    created by agents do not exist.
 2. Small commits with a reason. Commit messages in English, the why instead of the what.
-3. `pwsh -NoProfile tools/gates/verify.ps1` green. Code review in a separate lane
+3. `python tools/gates/check.py` green, then after the merge of the newest default
+   branch `python tools/gates/odoo_tests.py` green. Code review in a separate lane
    (oh-my-claudecode `review`, agent `code-reviewer`, `/code-review`, or the Codex
    review for Codex).
 4. Push the branch and open a pull request on GitHub in the company GitHub organisation.
    The local gate is the CI and must be green.
 5. Merge the pull request as a merge commit (`gh pr merge --merge --delete-branch`) only
-   while the gate of the branch is green, run by an agent. After a merge of the newest
-   series branch the diff decides whether the gate runs again (`AGENTS.md`, section
-   Always). No squash merge, no rebase merge, no local merge into the default branch.
+   while both scripts are green on its newest commit, run by an agent. No squash merge,
+   no rebase merge, no local merge into the default branch.
 6. The environment variable that allows commits on `main` is set only with a stated
    reason (for example the empty root commit of a new repository).
 

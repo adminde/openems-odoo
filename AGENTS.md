@@ -5,11 +5,10 @@ devices (edges) with their API keys, users and roles, the registration of users 
 setup protocol. The OpenEMS backend reads and writes its data through XML-RPC and reads
 the table `openems_device` directly.
 
-Two series live side by side, each on its own branch: `18.0` for Odoo 18.0 with its OCA
-dependencies `partner_firstname` and `web_m2x_options`, and `20.0` for Odoo 20.0, which
-`oros-energy/oros-odoo` pins and deploys. The default branch on GitHub is `18.0`. The
-remote `oros` is `oros-energy/openems-odoo`, where all work goes. `origin` is the
-upstream `OpenEMS/odoo-openems` and `adminde` a personal fork, never push to either.
+The addon runs on Odoo 20.0 on the branch `20.0`, which `oros-energy/oros-odoo` pins and
+deploys and which is the default branch on GitHub. The remote `oros` is
+`oros-energy/openems-odoo`, where all work goes. `origin` is the upstream
+`OpenEMS/odoo-openems` on Odoo 18.0 and `adminde` a personal fork, never push to either.
 
 | Read                                       | When                                    |
 | ------------------------------------------ | --------------------------------------- |
@@ -23,36 +22,37 @@ others for the development standard in [.agents/rules.md](.agents/rules.md).
 ### Commands
 
 ```bash
-pwsh tools/gates/verify.ps1          # the gate: pre-commit, unreleased deps, manifests, odoo-tests
-python tools/gates/odoo_test_env.py  # the Odoo test environment of the series of the branch
+python tools/gates/check.py          # before every commit: pre-commit, manifests
+python tools/gates/odoo_tests.py     # once before the pull request, on the final state
+python tools/gates/odoo_test_env.py  # the local Odoo 20.0 test environment of odoo_tests.py
 ```
 
-The gate takes the Odoo series from the version in `openems/__manifest__.py`, so the
-same code checks both branches. The stage `odoo-tests` needs the local test environment
-of that series (`docs/development.md`, section Gates). It takes several minutes, run the
-gate in the background.
+Both gate scripts exit 0 green, 1 red, 2 environment error. On Windows run them with
+`py` when the Python of the Microsoft Store comes first on PATH, which they refuse.
+`check.py` runs single steps by name. `odoo_tests.py` needs the local test environment
+(`docs/development.md`, section Gates), tests the addon when the diff against
+`oros/20.0` reaches it and takes several minutes, so run it in the background.
 
 ### Branches
 
-`18.0` and `20.0` contain `origin/18.0` in full. Every fix and feature of the addon
-stays open to a pull request on `OpenEMS/odoo-openems`, so it starts from upstream
-whenever the code it changes exists there.
+`20.0` contains `origin/18.0` in full. Every fix and feature of the addon stays open to
+a pull request on `OpenEMS/odoo-openems`, so it starts from upstream whenever the code
+it changes exists there.
 
 - A change that applies to the code of `origin/18.0` starts on `fix/<name>` or
   `feature/<name>`, cut from `origin/18.0`. This upstream branch holds only that change
   and its tests, in the code style of upstream and with its terms in `openems/i18n`. It
-  never merges `oros/<series>` or any other code of the fork. Once an integration branch
+  never merges `oros/20.0` or any other code of the fork. Once the integration branch
   has merged it, its commits are never rebased or squashed, so that upstream and the
   fork receive the same commits.
-- One integration branch per series brings the change into the fork: `fix/<name>-18.0`
-  cut from `oros/18.0` and `fix/<name>-20.0` cut from `oros/20.0`, each merging the
-  upstream branch. The integration branch resolves the conflicts with the code of the
-  fork, ports the change to its series, raises the manifest version with the migration
-  script and runs the gate, since upstream has neither the versions of the fork nor the
-  gate.
+- The integration branch `fix/<name>-20.0`, cut from `oros/20.0`, merges the upstream
+  branch and brings the change into the fork. It resolves the conflicts with the code of
+  the fork, ports the change to Odoo 20.0, raises the manifest version with the
+  migration script and runs the gate, since upstream has neither the versions of the
+  fork nor the gate.
 - A change that builds only on code of the fork, such as the brands, the port to Odoo
   20.0, the gate, the agent rules or the documentation, starts on `feature/<name>`,
-  `fix/<name>` or `chore/<name>` cut from `oros/<series>`.
+  `fix/<name>` or `chore/<name>` cut from `oros/20.0`.
 - The upstream branch is pushed to `oros` and stays there until upstream has merged or
   declined it. Upstream takes pull requests only from a fork on GitHub, and
   `oros-energy/openems-odoo` is not one, so offering the branch upstream is up to the
@@ -66,28 +66,28 @@ whenever the code it changes exists there.
 - Translate every new or changed term in `openems/i18n/openems.pot` and
   `openems/i18n/de.po` in the same change.
 - Raise the manifest version with every change that users notice in any way, and always
-  with a migration script, on the branch that goes into `18.0` or `20.0`.
-- Check every framework call that is new to the code against the source of the series of
-  the branch on `raw.githubusercontent.com/odoo/odoo/<series>`.
-- Run `tools/gates/verify.ps1` before every push. A change is done only when
-  `tools/gates/verify.ps1` is green. GitHub Actions are never used. A change that
+  with a migration script, on the branch that goes into `20.0`.
+- Check every framework call that is new to the code against the source of its series on
+  `raw.githubusercontent.com/odoo/odoo/<series>`: 18.0 on an upstream branch, 20.0 on
+  every other.
+- Run `python tools/gates/check.py` before every commit. Run
+  `python tools/gates/odoo_tests.py` once, on the final state of the branch right before
+  the pull request, never in between. While developing, test with `--addons openems`. A
+  change is done only when both are green. GitHub Actions are never used. A change that
   touches only documentation, agent rules, comments or message texts runs pre-commit
-  instead, plus the stages `unreleased-deps` and `manifests` on their own when it
-  touches `tools/gates/`.
+  instead, plus `python tools/gates/check.py manifests` when it touches `tools/gates/`.
 - Say which checks ran and which were not checked, Hoot tests above all.
 - Start each piece of work on the branch the section Branches names, and bring it into
-  `18.0` or `20.0` only through a pull request on `oros-energy/openems-odoo`, never by a
-  local merge into the series branch or a push to it. Before the pull request, merge the
-  newest `oros/<series>` into the branch the pull request comes from, since other
-  sessions merge in between. After that merge, judge from the diff whether the gate has
-  to run again before running it. It runs again when the commits from `oros/<series>` or
-  the resolution of a conflict touch an addon of the branch or one of its dependencies,
-  the pins in `tools/gates/oca-addons.json`, the requirements or the gate itself. When
-  they touch only other addons or only documentation, the last green gate of the branch
-  counts. The description of the pull request states the result per stage, the commit
-  the gate ran on and, when it was not run again, why. A pull request is merged as a
-  merge commit (`gh pr merge --merge --delete-branch`) and only while that gate is
-  green, run by an agent, since there is no CI. Use a worktree of your own when other
+  `20.0` only through a pull request on `oros-energy/openems-odoo`, never by a local
+  merge into `20.0` or a push to it. Before the pull request, commit everything and
+  merge the newest `oros/20.0` into the branch the pull request comes from, since other
+  sessions merge in between. Only then run `odoo_tests.py`, which refuses any other
+  state. The description of the pull request states the result of each step of
+  `check.py` and of `odoo_tests.py`, the addons it tested and why, and the commit they
+  ran on. When `20.0` moves on before the merge, merge it again and run `odoo_tests.py`
+  again. A pull request is merged as a merge commit
+  (`gh pr merge --merge --delete-branch`) and only while both are green on its newest
+  commit, run by an agent, since there is no CI. Use a worktree of your own when other
   sessions share the checkout, and never touch their uncommitted changes.
 - Clean up as soon as the work is done, at the latest right after the pull request is
   merged: remove your worktree, delete your merged branches locally and on `oros` except
@@ -120,7 +120,8 @@ whenever the code it changes exists there.
 - Push to `origin` or `adminde`.
 - Change OCA addon code here. Change it in its fork and raise the pin.
 - Edit mail templates in the Odoo web editor. Every upgrade rewrites them from XML.
-- Write `groups_id` on `20.0`. Users carry their groups in `group_ids` since Odoo 19.
+- Write `groups_id` outside an upstream branch. Users carry their groups in `group_ids`
+  since Odoo 19.
 - Build ahead of a future need: no speculative abstractions, unused parameters, settings
   nobody sets or empty models kept "for later".
 

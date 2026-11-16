@@ -7,8 +7,9 @@ this repository take precedence over it.
 
 - **Never commit directly to `main` or the default branch.** Work on `feature/*`,
   `fix/*` or `chore/*`. A branch reaches the default branch only through a pull request
-  on GitHub. Before its merge the gate `tools/gates/verify.ps1` is green and the code is
-  reviewed. Delete the branch after the merge.
+  on GitHub. Before its merge the gate (`tools/gates/check.py` and
+  `tools/gates/odoo_tests.py`) is green and the code is reviewed. Delete the branch
+  after the merge.
 - **Search before creating anything:** first the shared package, then the current
   repository, then the cloud repository. Extend what exists instead of duplicating it.
   What two applications need belongs in the shared package.
@@ -80,10 +81,10 @@ this repository take precedence over it.
   skill of the field. (2) Branch `feature/*|fix/*|chore/*`. (3) Plan: an unclear
   requirement goes to `deep-interview`, work in several parts to `plan` or `ralplan`.
   (4) Implement with `execute`, continuous work with `autopilot` or `ralph`. (5) Check:
-  `verify` and `tools/gates/verify.ps1` green, code review in a separate track, never
-  self approval in the same context. (6) Finish according to `gates`: push the branch,
-  open a pull request and merge it only on a green gate. Push and pull requests are done
-  by the main session, never by a subagent.
+  `verify` and the gate green, code review in a separate track, never self approval in
+  the same context. (6) Finish according to `gates`: push the branch, open a pull
+  request and merge it only on a green gate. Push and pull requests are done by the main
+  session, never by a subagent.
 - **Briefs to OMC agents carry the rules:** the skill of the field and the relevant
   rules belong in every delegated brief. `explore`, `architect` and
   `document-specialist` search with `search_code` first. `git-master` stages only its
@@ -92,10 +93,9 @@ this repository take precedence over it.
 - **Use subagents sparingly:** at most three subagents at the same time (`explore`
   counts). The guard `guard-subagenten.mjs` enforces this. Each subagent gets one
   bounded task with a clear end. Do not resume an idle subagent after more than five
-  minutes. Full builds, `tools/gates/verify.ps1` and whole test suites are started by
-  the main session. Subagents run only single tests or the build of one project. Broad
-  searches go to `explore` first, and only the result goes into the brief of the working
-  subagent.
+  minutes. Full builds, the gate and whole test suites are started by the main session.
+  Subagents run only single tests or the build of one project. Broad searches go to
+  `explore` first, and only the result goes into the brief of the working subagent.
 - **Blocked** (guard `guard-omc.ps1`): team worktrees, `omc teleport`, the skill
   `project-session-manager`, OMC `release`, CLI workers of other providers (`omc ask`,
   `omc team N:codex|gemini|…`) and setup, update or repair past the rule package
@@ -167,8 +167,9 @@ and the skill `paperclip` apply. Until then nobody opens tickets in Paperclip fo
 
 ## Build, check, deliver
 
-- `tools/gates/verify.ps1` is the one entry point: exit 0 green, 1 red, 2 environment
-  error. Allowlists and baselines may only shrink. Skill `gates`.
+- The gate is `tools/gates/check.py` before every commit and `tools/gates/odoo_tests.py`
+  once before the pull request: exit 0 green, 1 red, 2 environment error. Allowlists and
+  baselines may only shrink. Skill `gates`.
 - **Delivery:** this repository builds no image and deploys nothing. `oros-odoo` pins
   its branch `20.0` and delivers it.
 - **Never ask for a cloud sign in.** Agents never ask the operator for a device code, a
@@ -204,8 +205,8 @@ and the skill `paperclip` apply. Until then nobody opens tickets in Paperclip fo
 ## Company rules for oros energy, repository openems-odoo
 
 oros energy (Konstanz): OROS platform, Odoo 20 (mission.oros.energy), EMS and OROS
-Cloud. This repository holds the Odoo addon `openems` for Odoo 18.0 and 20.0, the link
-of the OpenEMS backend to Odoo.
+Cloud. This repository holds the Odoo addon `openems` for Odoo 20.0, the link of the
+OpenEMS backend to Odoo.
 
 All rules of the standard above apply. Its core rules cannot be adjusted. For the
 adjustable rules the following holds here:

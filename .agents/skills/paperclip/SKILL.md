@@ -42,11 +42,12 @@ fields made in the Paperclip interface.
    Paperclip creates a worktree under `V:\paperclip\worktrees\<Repo>\` on the branch
    `feature/<Ticket>`, branched from the current state of the default branch. The
    developer works only in this worktree (`PAPERCLIP_WORKSPACE_CWD`), follows
-   `dev-standard` and the domain skill, runs `tools/gates/verify.ps1` (otherwise the
-   default gate), commits only own files, pushes the branch and opens the pull request
-   (`gh pr create`, the text ends with the attribution line). Nothing is merged yet. A
-   comment gives the PR link, the gate result in numbers, the changed files and open
-   points. Then the status becomes `done`, which hands over to the review automatically.
+   `dev-standard` and the domain skill, runs `tools/gates/check.py` and
+   `tools/gates/odoo_tests.py` (otherwise the default gate), commits only own files,
+   pushes the branch and opens the pull request (`gh pr create`, the text ends with the
+   attribution line). Nothing is merged yet. A comment gives the PR link, the gate
+   result in numbers, the changed files and open points. Then the status becomes `done`,
+   which hands over to the review automatically.
 3. The **reviewer** checks read only in a separate lane: the diff of the pull request,
    the rules (core rules, company rules, architecture), tests and the gate output from
    the comment. The decision is always one single `PATCH /api/issues/{id}` with
