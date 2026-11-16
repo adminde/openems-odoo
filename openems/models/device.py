@@ -444,11 +444,15 @@ class DeviceUserRole(models.Model):
 
     def _get_alertings(self):
         """Alerting entries of the users of these roles on their devices."""
-        return self.env["openems.alerting"].sudo().search(
-            [
-                ("device_id", "in", self.device_id.ids),
-                ("user_id", "in", self.user_id.ids),
-            ]
+        return (
+            self.env["openems.alerting"]
+            .sudo()
+            .search(
+                [
+                    ("device_id", "in", self.device_id.ids),
+                    ("user_id", "in", self.user_id.ids),
+                ]
+            )
         )
 
 
