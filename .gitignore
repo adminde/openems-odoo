@@ -89,5 +89,6 @@ docs/_build/
 /.claude/*
 !/.claude/skills/
 
-# Report of the gate tools/gates/verify.py
+# Report and log of the gate under tools/gates
 tools/gates/last-run.json
+tools/gates/odoo-tests.log

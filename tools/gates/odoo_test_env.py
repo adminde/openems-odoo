@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
-"""Sets up the local Odoo test environment of the gate stage odoo-tests.
+"""Sets up the local Odoo 20.0 test environment of tools/gates/odoo_tests.py.
 
-The Odoo series is the one of the branch, taken from the version of the addon manifests,
-so 18.0 gets an Odoo 18.0 and 20.0 an Odoo 20.0. Odoo runs from a venv on the
-workstation, PostgreSQL in a Docker container that the gate starts for each run and
-removes again. A second run only checks and completes it. Everything lies under
-%LOCALAPPDATA%/oros-odoo/odoo-<series>-test (~/.cache elsewhere), which oros-odoo shares
-for 20.0:
+Odoo runs from a venv on the workstation, PostgreSQL in a Docker container that the gate
+starts for each run and removes again. A second run only checks and completes it.
+Everything lies under %LOCALAPPDATA%/oros-odoo/odoo-20.0-test (~/.cache elsewhere),
+which oros-odoo shares:
 
-  odoo  shallow clone of github.com/odoo/odoo, branch of the series
-  venv  Python 3.12 from uv with Odoo of the series, installed from the clone
+  odoo  shallow clone of github.com/odoo/odoo, branch 20.0
+  venv  Python 3.12 from uv with Odoo 20.0, installed from the clone
 
 The gate finds both there. It sets no variable in the user environment. The variables
-ODOO<major>_TEST_PYTHON and ODOO<major>_TEST_ADDONS_PATH, such as ODOO20_TEST_PYTHON,
-point the gate to another environment when they are set.
+ODOO20_TEST_PYTHON and ODOO20_TEST_ADDONS_PATH point the gate to another environment
+when they are set.
 """
 
 import argparse
-import ast
 import hashlib
 import os
 import shutil
@@ -27,7 +24,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+SERIES = "20.0"
 PYTHON = "3.12"
 ODOO_URL = "https://github.com/odoo/odoo.git"
 POSTGRES_IMAGE = "postgres:17"
@@ -43,20 +40,8 @@ class Fail(Exception):
     pass
 
 
-def addon_series():
-    """The Odoo series of the branch, such as 20.0, from the versions of its manifests."""
-    found = {
-        ".".join(ast.literal_eval(path.read_text(encoding="utf-8"))["version"].split(".")[:2])
-        for path in ROOT.glob("*/__manifest__.py")
-    }
-    if len(found) != 1:
-        sys.exit(f"The manifests name not exactly one Odoo series: {sorted(found)}")
-    return found.pop()
-
-
-SERIES = addon_series()
-PYTHON_VAR = f"ODOO{SERIES.split('.')[0]}_TEST_PYTHON"
-ADDONS_PATH_VAR = f"ODOO{SERIES.split('.')[0]}_TEST_ADDONS_PATH"
+PYTHON_VAR = "ODOO20_TEST_PYTHON"
+ADDONS_PATH_VAR = "ODOO20_TEST_ADDONS_PATH"
 
 
 def cache_root():
