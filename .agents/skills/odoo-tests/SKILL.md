@@ -1,10 +1,10 @@
 ---
 name: odoo-tests
 description:
-  Run and judge the gate and the tests of openems-odoo. Covers tools/gates/verify.ps1
-  with its stages, the local Odoo test environment of the series of the branch and what
-  no run checks (Hoot tests). Use before every push, for "test", "tests", "gate",
-  "verify", "tour", "Hoot", "checklog", "pre-commit failed".
+  Run and judge the gate and the tests of openems-odoo. Covers tools/gates/check.py and
+  odoo_tests.py, the local Odoo 20.0 test environment and what no run checks (Hoot
+  tests). Use before every push, for "test", "tests", "gate", "verify", "tour", "Hoot",
+  "checklog", "pre-commit failed".
 ---
 
 # Gate and tests
@@ -14,39 +14,54 @@ used.
 
 ## The gate
 
-`pwsh tools/gates/verify.ps1` with a Python 3.10 or newer from python.org. Exit 0 green,
-1 red, 2 environment error. It needs `pre-commit` and `manifestoo`
-(`python -m pip install --user pre-commit manifestoo`). The Odoo series comes from the
-version in `openems/__manifest__.py`, so the same gate checks `18.0` and `20.0`.
+Two scripts, both Python 3.10 or newer from python.org, both with exit 0 green, 1 red, 2
+environment error. They need `pre-commit` and `manifestoo`
+(`python -m pip install --user pre-commit manifestoo`).
 
-| Stage             | Fails on                                                                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pre-commit`      | any hook on all files, and any file that git does not know                                                                                                 |
-| `unreleased-deps` | a URL or path in `requirements.txt` or `test-requirements.txt`                                                                                             |
-| `manifests`       | a license or development status conflict not in `tools/gates/baselines/manifests.txt`, a fixed one still listed there, or a dependency in no pinned source |
-| `odoo-tests`      | a failed install or test, or a warning in the log outside `checklog-odoo.cfg`                                                                              |
+`python tools/gates/check.py` runs before every commit, a few minutes. It runs every
+step, also after a red one, or only the steps named
+(`python tools/gates/check.py manifests`).
 
-The report lands in `tools/gates/last-run.json`. `manifests` fetches the manifests of
-the Odoo core and every source of `tools/gates/oca-addons.json` at its pin, without
-network it stands on not checked. `odoo-tests` needs the local test environment of the
-series, which `python tools/gates/odoo_test_env.py` sets up (`docs/development.md`,
-section Gates), and a running Docker. Without them it is not checked. It starts a
-PostgreSQL container labelled `openems-odoo.gate` for the run and removes it at the end,
-so after a gate run `docker ps -a --filter label=openems-odoo.gate` is empty. A stage
-that is not checked is never green: the last line names it, for example
-`GREEN (1 stage not checked: odoo-tests)`, and `-Strict` makes the gate red. Report
-every stage that is not checked.
+| Step         | Fails on                                                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | any hook on all files, and any file that git does not know                                                                                                                                    |
+| `manifests`  | a URL or path in the requirements, a license or development status conflict not in `tools/gates/baselines/manifests.txt`, a fixed one still listed there, or a dependency in no pinned source |
 
-## Before every push
+`manifests` fetches the manifests of the Odoo 20.0 core and every source of
+`tools/gates/oca-addons.json` at its pin. Without network it stands on not checked.
 
-1. `pwsh tools/gates/verify.ps1` exits 0. Name every stage that is not checked. A run
-   with `odoo-tests` takes several minutes, start it in the background. A change that
-   touches only documentation, agent rules, comments or message texts runs pre-commit
-   instead, plus the stages `unreleased-deps` and `manifests` on their own when it
-   touches `tools/gates/` (commands under When the gate is red).
-2. When `odoo-tests` is red, read its findings: every failed test and every `WARNING` or
-   `ERROR` line outside `checklog-odoo.cfg`. A test that expects a warning captures it
-   with `assertLogs`.
+`python tools/gates/odoo_tests.py` runs once, on the final state of the branch:
+everything committed and the newest `oros/20.0` merged. It refuses any other state. From
+the diff against `oros/20.0` it tests nothing (only files outside the addon) or
+`openems` (the addon, the requirements, `checklog-odoo.cfg` or `tools/gates/` changed).
+Its first lines name the addons and the reason. It takes several minutes, so start it in
+the background. While developing, `--addons openems` tests on any state.
+
+It needs the local test environment that `python tools/gates/odoo_test_env.py` sets up
+(`docs/development.md`, section Gates) and a running Docker. Without them the tests are
+not checked, which is never green. It starts a PostgreSQL container labelled
+`openems-odoo.gate` for the run and removes it at the end, so afterwards
+`docker ps -a --filter label=openems-odoo.gate` is empty.
+
+Both report to `tools/gates/last-run.json` with the commit. Report every step that is
+not checked.
+
+## Before the pull request
+
+1. `python tools/gates/check.py` green on the last commit. A change that touches only
+   documentation, agent rules, comments or message texts runs pre-commit instead, plus
+   `python tools/gates/check.py manifests` when it touches `tools/gates/`.
+2. Commit everything, merge the newest `oros/20.0`, then start
+   `python tools/gates/odoo_tests.py` in the background. Never run it on an intermediate
+   state, and never again for the same state.
+3. When it is red, read its summary and, when that is not enough,
+   `tools/gates/odoo-tests.log`. Red are failed tests outside
+   `tools/gates/baselines/odoo-tests.txt`, every `ERROR` or `CRITICAL` line and every
+   warning of this repository. Warnings of the dependencies are listed and stay green. A
+   test that expects a warning captures it with `assertLogs`.
+4. A test that fails on unchanged `20.0` as well goes into the baseline, with the
+   operator's OK, as `<addon> <Class.method>`. A listed test that passes again turns the
+   run red until its line is removed.
 
 ## What no run checks
 
@@ -56,18 +71,21 @@ every stage that is not checked.
   that relies on a newer fork, raise the pin in `tools/gates/oca-addons.json`.
 - **The OpenEMS backend.** No run starts it. A change of what it reads or writes needs a
   test against a running backend.
+- **The upstream branch.** A branch cut from `origin/18.0` has no gate. Its change is
+  checked on the integration branch `<branch>-20.0`.
 
 ## When the gate is red
 
-1. Run the stage that failed on its own: `pre-commit run --all-files`, or
-   `python -c "import sys; sys.path.insert(0, 'tools/gates'); import verify; verify.stage_manifests()"`
-   (`stage_odoo_tests` likewise).
-2. Fix it on a branch and run the full gate again.
+1. Run the step that failed on its own: `python tools/gates/check.py <step>`, or for the
+   tests `python tools/gates/odoo_tests.py --addons openems` while fixing.
+2. Fix it, commit, and run `odoo_tests.py` without options once more on the new final
+   state.
 
-A red `18.0` or `20.0` is fixed before anything else is merged into it. A branch whose
-gate is red is not merged.
+A red `20.0` is fixed before anything else is merged. A branch whose gate is red is not
+merged.
 
 ## Reporting
 
-Say which stages ran and which were not checked. "Hoot tests unchecked" is a required
-line when the change touches JavaScript.
+Say which steps ran and which were not checked, which addons the tests covered and why,
+and the commit. "Hoot tests unchecked" is a required line when the change touches
+JavaScript.

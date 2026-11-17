@@ -6,7 +6,7 @@
 - Python 3.10 or newer from python.org with `pre-commit` and `manifestoo`
   (`python -m pip install --user pre-commit manifestoo`). Not the Python of the
   Microsoft Store: Windows redirects its writes under `%LOCALAPPDATA%`, so the gate
-  skips it. Node is fetched by pre-commit itself for prettier and eslint.
+  refuses it. Node is fetched by pre-commit itself for prettier and eslint.
 - uv and Docker for the local Odoo test environment of the gate (see Gates).
 
 Check out with LF line endings. With a global `core.autocrlf=true`, set it to `false` in
@@ -14,72 +14,65 @@ every checkout and check the tree out again (`git config --local core.autocrlf f
 then `git checkout -- .` on a clean tree). Otherwise `mixed-line-ending` rewrites every
 file and the OCA checks double the XML declaration.
 
-## Series
-
-The branch `18.0` holds the addon for Odoo 18.0, the branch `20.0` the one for Odoo
-20.0. The gate and its test environment take the series from the version in
-`openems/__manifest__.py`, so their code is the same on both branches. Only
-`tools/gates/oca-addons.json` and the OCA template files differ.
-
 ## Gates
 
-| Gate                          | What it checks                                                                                                 | When                              |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `pwsh tools/gates/verify.ps1` | Every stage below in one run, report in `tools/gates/last-run.json`                                            | Before every push and every merge |
-| `pre-commit run --all-files`  | OCA module and `.po` checks, generated `requirements.txt`, ruff, pylint-odoo, prettier, eslint, whitespace, LF | Before every commit               |
+| Gate                               | What it checks                                            | When                                 |
+| ---------------------------------- | --------------------------------------------------------- | ------------------------------------ |
+| `pre-commit`                       | The staged files, run by the git hook                     | Every commit                         |
+| `python tools/gates/check.py`      | The steps below on all files, a few minutes               | Before every commit                  |
+| `python tools/gates/odoo_tests.py` | Install and tests of the addon when the change reaches it | Once, on the final state before a PR |
 
-After a merge of the newest `oros/<series>` the diff decides whether the gate runs
-again, and a change to documentation, agent rules, comments or message texts alone runs
-pre-commit instead (`AGENTS.md`, section Always).
+Both exit 0 green, 1 red, 2 environment error such as a missing tool. Both write their
+result to `tools/gates/last-run.json` with the commit they ran on. They need Python 3.10
+or newer from python.org. Windows redirects the writes of the Python of the Microsoft
+Store under `%LOCALAPPDATA%`, so both refuse it. When it comes first on PATH, run them
+with the launcher, for example `py tools/gates/check.py`.
 
-`tools/gates/verify.ps1` hands over to `tools/gates/verify.py`
-(`python tools/gates/verify.py` works the same). Exit 0 is green, 1 red, 2 an
-environment error such as a missing tool. Its stages:
+`check.py` runs every step, also after a red one, and prints the output of each step
+directly. `python tools/gates/check.py manifests` runs a single step.
 
-| Stage             | Checks                                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `pre-commit`      | `pre-commit run --all-files`, and no file may be left untracked                                                        |
-| `unreleased-deps` | `requirements.txt` and `test-requirements.txt` name no URL or path                                                     |
-| `manifests`       | manifestoo (`python -m pip install --user manifestoo`): license compatibility and development status, Beta by default  |
-| `odoo-tests`      | Install of the addons of this repository with `--test-enable` in a fresh database, log clean under `checklog-odoo.cfg` |
+| Step         | Checks                                                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | `pre-commit run --all-files`, and no file may be left untracked                                                   |
+| `manifests`  | No URL or path in the requirements, and manifestoo: license compatibility and development status, Beta by default |
 
-The stage `manifests` checks the addons of this repository against their dependencies.
-It fetches the manifests of the Odoo core from the branch of the series and every source
-of `tools/gates/oca-addons.json` at its pin into
+The step `manifests` checks the addons of this repository against their dependencies
+(`python -m pip install --user manifestoo`). It fetches the manifests of the Odoo core
+from the branch `20.0` and every source of `tools/gates/oca-addons.json` at its pin into
 `%LOCALAPPDATA%\oros-odoo\gate\openems-odoo` (`~/.cache/oros-odoo/gate/openems-odoo`
 elsewhere). A dependency that is in none of them turns it red. Without network it checks
 the addons of this repository alone and stands on not checked. Known findings would
 stand in `tools/gates/baselines/manifests.txt`, which does not exist while there are
-none. A line leaves the file in the commit that fixes it, and the stage turns red on a
+none. A line leaves the file in the commit that fixes it, and the step turns red on a
 new finding as well as on a fixed one that is still listed.
 
-The stage `odoo-tests` needs the local Odoo test environment of the series, which
+`odoo_tests.py` needs the local Odoo 20.0 test environment, which
 `python tools/gates/odoo_test_env.py` sets up and checks on a second run. It needs uv
-and Docker, clones Odoo of the series into `%LOCALAPPDATA%\oros-odoo\odoo-<series>-test`
-with a Python 3.12 venv beside it and pulls the PostgreSQL image. For 20.0 this is the
-environment that oros-odoo sets up as well. The gate finds the environment there and
-sets no variable in the user environment. `ODOO18_TEST_PYTHON` or `ODOO20_TEST_PYTHON`
-and `ODOO18_TEST_ADDONS_PATH` or `ODOO20_TEST_ADDONS_PATH` point it to another one when
-they are set. Without an environment the stage is not checked. For every run the stage
-starts a PostgreSQL container on a free port of `127.0.0.1` with its data in memory and
-removes it at the end, so no container, volume or database is left behind. Docker that
-does not run is an environment error. The worktrees share the venv, and for 20.0 the
-gate of oros-odoo shares it too, so the stage waits for the lock
-`%LOCALAPPDATA%\oros-odoo\gate\odoo-tests.lock` and runs in one worktree at a time. Odoo
+and Docker, clones Odoo 20.0 into `%LOCALAPPDATA%\oros-odoo\odoo-20.0-test` with a
+Python 3.12 venv beside it and pulls the PostgreSQL image. This is the environment that
+oros-odoo sets up as well. The gate finds the environment there and sets no variable in
+the user environment. `ODOO20_TEST_PYTHON` and `ODOO20_TEST_ADDONS_PATH` point it to
+another one when they are set. Without an environment the tests are not checked, which
+is never green. For every run it starts a PostgreSQL container on a free port of
+`127.0.0.1` with its data in memory and removes it at the end, so no container, volume
+or database is left behind. Docker that does not run is an environment error. The
+worktrees and the gate of oros-odoo share the venv, so the tests wait for the lock
+`%LOCALAPPDATA%\oros-odoo\gate\odoo-tests.lock` and run in one worktree at a time. Odoo
 serves the HTTP tests on a free port, never on 8069. A run that was killed leaves its
 container, filestore and lock behind, and the next run removes them.
 
-A stage that is not checked is never green. The last line of the gate names it, for
-example `GREEN (1 stage not checked: odoo-tests)`, and
-`pwsh tools/gates/verify.ps1 -Strict` (or `--strict` for `verify.py`) turns it into red.
+A step that is not checked is never green. The last line names it, for example
+`GREEN (not checked: manifests)`.
 
-The git hook runs pre-commit only on the staged files, the gate runs it on all files. It
-fails on every untracked file, so add new files to git or to `.gitignore` before.
+The git hook runs pre-commit only on the staged files, `check.py` runs it on all files.
+It fails on every untracked file, so add new files to git or to `.gitignore` before.
 
-`tools/gates/verify.ps1` green is the binding gate before a push and before a merge. A
-red `18.0` or `20.0` is fixed first. GitHub Actions are not used. A change reaches a
-series branch only through a pull request, merged as a merge commit while the gate of
-its newest commit is green.
+`check.py` green before every commit and `odoo_tests.py` green once on the final state
+of the branch, after the newest `oros/20.0` is merged, are the binding gate. A red
+`20.0` is fixed first. GitHub Actions are not used. A change reaches `20.0` only through
+a pull request, merged as a merge commit while both are green on its newest commit. An
+upstream branch cut from `origin/18.0` has no gate. Its change is checked on the
+integration branch (`AGENTS.md`, section Branches).
 
 ## Tests
 
@@ -87,13 +80,40 @@ Tests use `odoo.tests` (`TransactionCase`, `HttpCase`, `new_test_user`). Users o
 get their groups explicitly, and classes that create users set `_test_user_groups = ()`
 where the base class would add its own.
 
-The stage `odoo-tests` installs the dependencies of the addon from the Odoo core and the
-pins of `tools/gates/oca-addons.json` into a fresh database, then the addon with
-`--test-enable`, so every gate run runs all its tests. It drops the database and its
-filestore afterwards. The stage fails on a failed install or test and on every
-`WARNING`, `ERROR` or `CRITICAL` line of the log that `checklog-odoo.cfg` does not
-ignore, so a test that expects a warning captures it with `assertLogs`. A full run takes
-several minutes, run the gate in the background while you wait.
+### In the gate
+
+`odoo_tests.py` installs the dependencies of the addon from the Odoo core and the pins
+of `tools/gates/oca-addons.json` into a fresh database, then the addon with
+`--test-enable`, and drops the database and its filestore afterwards. Whether it tests
+follows from `git diff oros/20.0...HEAD`:
+
+| Changed                                                                | Tested    |
+| ---------------------------------------------------------------------- | --------- |
+| Only files outside the addon, such as documentation                    | Nothing   |
+| The addon `openems`                                                    | `openems` |
+| Requirements, `checklog-odoo.cfg`, `tools/gates/` with the pins of OCA | `openems` |
+
+The first lines of a run name the addons and the reason. Without options it runs only on
+the final state: a clean working tree that contains the newest `oros/20.0`.
+`--addons openems` tests on any state while developing.
+
+The full output of Odoo goes to `tools/gates/odoo-tests.log`, and the summary at the end
+lists what made the run red:
+
+- a failed install or a failed test outside `tools/gates/baselines/odoo-tests.txt`, with
+  its traceback,
+- every `ERROR` or `CRITICAL` line,
+- every `WARNING` of this repository: logged by the addon, raised from its files or
+  logged by Odoo while it installs the addon.
+
+Warnings of the dependencies, logged by their addons or by Odoo while it installs them,
+are listed with their count and stay green. `checklog-odoo.cfg` ignores lines
+altogether. A test that expects a warning captures it with `assertLogs`.
+
+`tools/gates/baselines/odoo-tests.txt` would hold tests that fail on `20.0` as well, one
+per line as `<addon> <Class.method>`. It does not exist while there are none. A known
+failure stays green. A listed test that passes turns the run red until its line is
+removed, in the commit that fixes it.
 
 The addon has no Hoot tests. A new one would have no run that checks it. A tour needs
 `web_tour` among the dependencies of the addon. No run starts the OpenEMS backend.

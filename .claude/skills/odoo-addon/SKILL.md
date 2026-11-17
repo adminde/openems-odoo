@@ -1,26 +1,28 @@
 ---
 name: odoo-addon
 description:
-  Change the addon openems on Odoo 18.0 or 20.0 Community. Covers layout, manifest and
-  version, models and field names that the OpenEMS backend relies on, access rights,
-  views, the German translation in i18n/de.po, tests and the differences between the two
-  series with how to check them against the Odoo source. Use for every change under
-  openems/, for "new field", "new model", "view", "access rights", "translation",
-  "de.po", "manifest", "version".
+  Change the addon openems on Odoo 20.0 Community. Covers layout, manifest and version,
+  models and field names that the OpenEMS backend relies on, access rights, views, the
+  German translation in i18n/de.po, tests and the port of upstream changes from 18.0
+  with how to check them against the Odoo source. Use for every change under openems/,
+  for "new field", "new model", "view", "access rights", "translation", "de.po",
+  "manifest", "version".
 ---
 
 # The addon openems
 
-Read first: `AGENTS.md` for the two series and the contracts with the OpenEMS backend.
+Read first: `AGENTS.md` for the branches and the contracts with the OpenEMS backend.
 
 ## Before writing
 
-1. Settle the series. The branch `18.0` runs Odoo 18.0, the branch `20.0` Odoo 20.0. A
-   change that both need is made on each branch with its own pull request.
+1. Settle where the change starts. The fork runs Odoo 20.0 on the branch `20.0`.
+   Upstream `OpenEMS/odoo-openems` runs Odoo 18.0, so a change that applies to the code
+   of `origin/18.0` is written there in 18.0 and ported to 20.0 on the integration
+   branch (`AGENTS.md`, section Branches).
 2. Model names, field names, XML ids and the columns of `openems.device` are contracts
    with the OpenEMS backend, which reads the table `openems_device` directly, and with
    `oros-energy/oros-odoo`. Renaming one is "ask first".
-3. Check every framework call that is new to this code in the source of the series:
+3. Check every framework call that is new to this code in the source of its series:
    `https://raw.githubusercontent.com/odoo/odoo/<series>/odoo/addons/base/models/<file>.py`
    or `https://raw.githubusercontent.com/odoo/odoo/<series>/addons/<module>/...`.
    pre-commit does not catch removed methods.
@@ -35,14 +37,14 @@ openems/
   tests/__init__.py  tests/test_<subject>.py
 ```
 
-Manifest: `"version": "<series>.x.y.z"`, author and maintainer the OpenEMS Association
-e.V., `"license": "AGPL-3"`. Python dependencies go into `external_dependencies` by
-their PyPI name.
+Manifest: `"version": "20.0.x.y.z"`, author and maintainer the OpenEMS Association e.V.,
+`"license": "AGPL-3"`. Python dependencies go into `external_dependencies` by their PyPI
+name.
 
 Raise the version with every change that users notice in any way, and always with a
 migration script (`migrations/<version>/pre-migrate.py` or `post-migrate.py`).
 
-## Differences between 18.0 and 20.0
+## Port from upstream 18.0 to 20.0
 
 | 18.0                                              | 20.0                                                                                                    |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -55,8 +57,8 @@ migration script (`migrations/<version>/pre-migrate.py` or `post-migrate.py`).
 | `datas` on `ir.attachment`                        | `raw`. `create` drops an unknown `datas` without error                                                  |
 | `is_company` on `res.partner` is a stored field   | `is_company` is computed (`commercial_partner_id == self` with a VAT) and cannot be written             |
 
-Both series use `invisible`, `readonly` and `required` expressions and `<list>` in
-views.
+18.0 and 20.0 both use `invisible`, `readonly` and `required` expressions and `<list>`
+in views.
 
 ## Translations
 
@@ -75,7 +77,7 @@ its German translation in the same change. Never create `en.po`.
 
 ## Done
 
-- `pre-commit run --all-files` green, no untracked file left.
-- `tools/gates/verify.ps1` green with the stage `odoo-tests` checked (skill
-  `odoo-tests`).
+- `python tools/gates/check.py` green.
+- `python tools/gates/odoo_tests.py` green on the final state of the branch, with the
+  tests checked (skill `odoo-tests`).
 - `de.po` complete, version raised.
