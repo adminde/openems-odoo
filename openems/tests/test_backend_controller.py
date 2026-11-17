@@ -115,6 +115,25 @@ class TestBackendController(HttpCase):
         self.assertEqual(self._role("external-manager"), "guest")
         self.assertEqual(self._role("external-owner"), "owner")
 
+    def test_alerting_entry_without_role_returns_no_edge(self):
+        alerted = new_test_user(
+            self.env,
+            "openems_backend_alerted",
+            groups="base.group_portal",
+            oauth_uid="external-alerted",
+        )
+        # The constraint refuses this entry, so it is written past the ORM.
+        self.env.cr.execute(
+            "INSERT INTO openems_alerting (device_id, user_id) VALUES (%s, %s)",
+            (self.device.id, alerted.id),
+        )
+        self.assertEqual(self._get_edges(external_uid="external-alerted"), [])
+        result = self.make_jsonrpc_request(
+            "/openems_backend/get_edge_with_role",
+            {"external_uid": "external-alerted", "edge_id": self.device.name},
+        )
+        self.assertEqual(result, {})
+
     def test_get_edges_query_order_and_pages(self):
         devices = self.env["openems.device"].create(
             [

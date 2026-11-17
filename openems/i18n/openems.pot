@@ -1041,6 +1041,12 @@ msgid ""
 msgstr ""
 
 #. module: openems
+#. odoo-python
+#: code:addons/openems/models/device.py:0
+msgid "%(user)s may not receive the alarms of %(device)s. Give them a role on the device or the group Manager or Read access first."
+msgstr ""
+
+#. module: openems
 #: model_terms:ir.ui.view,arch_db:openems.report_setup_protocol_template
 msgid "-Protokoll - OpenEMS"
 msgstr ""
@@ -1981,6 +1987,11 @@ msgstr ""
 #. module: openems
 #: model_terms:ir.ui.view,arch_db:openems.openems_systemmessage_tree
 msgid "Users"
+msgstr ""
+
+#. module: openems
+#: model:ir.model.fields,field_description:openems.field_openems_device__alerting_user_ids
+msgid "Users Allowed for Alerting"
 msgstr ""
 
 #. module: openems
