@@ -1,4 +1,5 @@
 from odoo.exceptions import ValidationError
+from odoo.fields import Command
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -31,6 +32,8 @@ class TestAlerting(TransactionCase):
             "alerting_manager",
             groups="base.group_user,openems.group_openems_manager",
         )
+        cls.reader_group = cls.env.ref("openems.group_openems_reader")
+        cls.manager_group = cls.env.ref("openems.group_openems_manager")
         cls.role = cls.env["openems.device_user_role"].create(
             {"device_id": cls.device.id, "user_id": cls.portal.id, "role": "owner"}
         )
@@ -89,3 +92,39 @@ class TestAlerting(TransactionCase):
         entry = self._alerting(self.reader)
         role.unlink()
         self.assertTrue(entry.exists())
+
+    def test_removing_the_group_from_the_user_removes_the_entry(self):
+        entry = self._alerting(self.reader)
+        self.reader.group_ids = [Command.unlink(self.reader_group.id)]
+        self.assertFalse(entry.exists())
+
+    def test_removing_the_user_from_the_group_removes_the_entry(self):
+        entry = self._alerting(self.reader)
+        self.reader_group.user_ids = [Command.unlink(self.reader.id)]
+        self.assertFalse(entry.exists())
+
+    def test_removing_the_group_keeps_the_entry_of_a_user_with_role(self):
+        self.env["openems.device_user_role"].create(
+            {"device_id": self.device.id, "user_id": self.reader.id}
+        )
+        entry = self._alerting(self.reader)
+        self.reader.group_ids = [Command.unlink(self.reader_group.id)]
+        self.assertTrue(entry.exists())
+
+    def test_removing_the_group_manager_keeps_the_entry_of_a_reader(self):
+        user = new_test_user(
+            self.env,
+            "alerting_former_manager",
+            groups="base.group_user,openems.group_openems_reader,"
+            "openems.group_openems_manager",
+        )
+        entry = self._alerting(user)
+        user.group_ids = [Command.unlink(self.manager_group.id)]
+        self.assertTrue(entry.exists())
+
+    def test_removing_the_group_manager_removes_the_entry_of_a_manager(self):
+        # Read access is only implied by the group Manager here, so it goes
+        # with it.
+        entry = self._alerting(self.manager)
+        self.manager.group_ids = [Command.unlink(self.manager_group.id)]
+        self.assertFalse(entry.exists())
