@@ -17,11 +17,11 @@ Read first: `AGENTS.md` for the branches and the contracts with the OpenEMS back
 
 1. Settle where the change starts. The fork runs Odoo 20.0 on the branch `20.0`.
    Upstream `OpenEMS/odoo-openems` runs Odoo 18.0, so a change that applies to the code
-   of `origin/18.0` is written there in 18.0 and ported to 20.0 on the integration
+   of `<upstream>/18.0` is written there in 18.0 and ported to 20.0 on the integration
    branch (`AGENTS.md`, section Branches).
 2. Model names, field names, XML ids and the columns of `openems.device` are contracts
    with the OpenEMS backend, which reads the table `openems_device` directly, and with
-   `oros-energy/oros-odoo`. Renaming one is "ask first".
+   the Odoo repositories that use the addon. Renaming one is "ask first".
 3. Check every framework call that is new to this code in the source of its series:
    `https://raw.githubusercontent.com/odoo/odoo/<series>/odoo/addons/base/models/<file>.py`
    or `https://raw.githubusercontent.com/odoo/odoo/<series>/addons/<module>/...`.

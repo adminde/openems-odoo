@@ -13,7 +13,7 @@ class TestDevice(TransactionCase):
         cls.Device = cls.env["openems.device"]
 
     def test_batch_create_generates_unique_credentials(self):
-        # Brand modules (e.g. oros_system) change the default OEM via the
+        # Brand modules change the default OEM via the
         # edge_oem parameter, so the brand is set explicitly.
         devices = self.Device.create(
             [{"comment": "A", "oem": "openems"}, {"comment": "B", "oem": "openems"}]

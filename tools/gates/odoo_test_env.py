@@ -3,8 +3,8 @@
 
 Odoo runs from a venv on the workstation, PostgreSQL in a Docker container that the gate
 starts for each run and removes again. A second run only checks and completes it.
-Everything lies under %LOCALAPPDATA%/oros-odoo/odoo-20.0-test (~/.cache elsewhere),
-which oros-odoo shares:
+Everything lies under %LOCALAPPDATA%/odoo-20.0/odoo-20.0-test (~/.cache elsewhere),
+which the other Odoo 20.0 repositories share:
 
   odoo  shallow clone of github.com/odoo/odoo, branch 20.0
   venv  Python 3.12 from uv with Odoo 20.0, installed from the clone
@@ -46,7 +46,7 @@ ADDONS_PATH_VAR = "ODOO20_TEST_ADDONS_PATH"
 
 def cache_root():
     root = os.environ.get("LOCALAPPDATA") if WINDOWS else None
-    return Path(root or Path.home() / ".cache") / "oros-odoo"
+    return Path(root or Path.home() / ".cache") / f"odoo-{SERIES}"
 
 
 def base_dir():

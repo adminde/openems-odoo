@@ -21,7 +21,8 @@ VERDICTS = {
     NOT_CHECKED: "not checked",
 }
 SERIES = odoo_test_env.SERIES
-# Beside the gate cache of oros-odoo, whose lock of the Odoo tests it shares.
+# Beside the gate caches of the other Odoo 20.0 repositories, whose lock of the Odoo
+# tests it shares.
 GATE_CACHE = odoo_test_env.cache_root() / "gate"
 CACHE = GATE_CACHE / "openems-odoo"
 # manifestoo reads the manifests in the locale encoding, which is cp1252 on Windows.
@@ -64,6 +65,35 @@ def git(*args, cwd=None):
     if proc.returncode != 0:
         raise Unavailable(f"git {' '.join(args[:2])}: {proc.stderr.strip()}")
     return proc.stdout
+
+
+def base():
+    """The branch that pull requests go to as remote, ref on the remote and tracking branch:
+    the upstream of the local branch of the series, for example origin/20.0. The checkout
+    names it, so the gates work with any name of the remote. ODOO_GATE_REMOTE names the
+    remote instead, for a worktree whose local branch of the series tracks another fork."""
+    remote = os.environ.get("ODOO_GATE_REMOTE")
+    if remote:
+        return remote, f"refs/heads/{SERIES}", f"{remote}/{SERIES}"
+    fields = "%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:short)"
+    out = git("for-each-ref", f"--format={fields}", f"refs/heads/{SERIES}").strip()
+    remote, ref, tracking = ([*out.split("\0"), "", ""])[:3]
+    if not tracking:
+        raise Unavailable(
+            f"the local branch {SERIES} has no upstream, set it with "
+            f"git branch --set-upstream-to <remote>/{SERIES} {SERIES}, or name the remote in "
+            "ODOO_GATE_REMOTE"
+        )
+    return remote, ref, tracking
+
+
+def fetch_base():
+    """Fetches the base branch into its tracking branch, whatever the refspec of the remote
+    covers, and returns the tracking branch. A local upstream needs no fetch."""
+    remote, ref, tracking = base()
+    if remote and remote != ".":
+        git("fetch", "-q", remote, f"+{ref}:refs/remotes/{tracking}")
+    return tracking
 
 
 def own_addons():

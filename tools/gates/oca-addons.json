@@ -1,5 +1,5 @@
 {
-  "$comment": "OCA sources that the gate needs for the dependencies of the addons of this branch, each fetched at its sha. ref is only for orientation. On 20.0 the pins follow tools/odoo-addons.lock.json of oros-energy/oros-odoo. Change only through a pull request.",
+  "$comment": "OCA sources that the gate needs for the dependencies of the addons of this branch, each fetched at its sha. ref is only for orientation. On 20.0 the pins follow tools/odoo-addons.lock.json of the Odoo repository that deploys the addon. Change only through a pull request.",
   "sources": [
     {
       "name": "partner-contact",
