@@ -3,8 +3,7 @@ name: dev-standard
 description:
   Entry point for all work in this repository. Settles the kind of work, checks what
   exists, names the branch and the gate, and names the skill of the field (odoo-addon,
-  odoo-tests, gates, paperclip). Use as soon as code, structure, build or gate is
-  touched.
+  odoo-tests). Use as soon as code, structure, build or gate is touched.
 ---
 
 # Development standard
@@ -17,8 +16,8 @@ write and the checks before work counts as done.
 
 Answer these questions in the first status message. No code without these answers.
 
-1. **What kind of work is it?** A change of the addon `openems`, or a gate or test. Load
-   the matching skill from the table below.
+1. **What kind of work is it?** A change of the addon `openems` (skill `odoo-addon`), or
+   a gate or test (skill `odoo-tests`). Load the matching skill.
 2. **Does it exist already?** Search this repository first, then the Odoo 20.0 core and
    the pinned sources of `tools/gates/oca-addons.json`. Extend what you find.
 3. **Where does it belong?** The addon `openems`, a fork of an OCA repository (never
@@ -28,30 +27,31 @@ Answer these questions in the first status message. No code without these answer
 5. **Branch?** Nobody works on `20.0` directly. A change that applies to the code of
    `origin/18.0` starts on `feature/<name>` or `fix/<name>` from `origin/18.0` and
    reaches the fork through an integration branch `<branch>-20.0` from `oros/20.0`. A
-   change that builds only on code of the fork starts from `oros/20.0` (`AGENTS.md`,
-   section Branches). Work in a worktree of your own when other sessions share the
-   checkout. When others have open changes, stage only your own files one by one.
-6. **Process?** This repository has no Paperclip project at present, so work runs in
-   interactive sessions. When it gets one, work that runs without the operator is
-   steered through Paperclip (skill `paperclip`). In Claude Code it runs with
-   oh-my-claudecode. Delegated tasks name the skill of the field and the rules that
-   apply.
+   change that builds only on code of the fork starts on `feature/<name>`, `fix/<name>`
+   or `chore/<name>` from `oros/20.0` (`AGENTS.md`, section Branches). Work in a
+   worktree of the main checkout when other sessions share it, never in a clone. When
+   others have open changes, stage only your own files one by one.
+6. **Process?** Work runs in sessions of Claude Code and Codex. Delegated tasks name the
+   skill of the field and the rules that apply.
 
 ## Principles
 
-| No. | Principle                                                                                | Skill                        |
-| --- | ---------------------------------------------------------------------------------------- | ---------------------------- |
-| G1  | The addon follows Odoo 20.0, every term is translated                                    | `odoo-addon`                 |
-| G2  | OCA code changes only in its fork, the pin is raised here                                | `odoo-addon`                 |
-| G3  | Gates as code, baselines only shrink                                                     | `gates`, `odoo-tests`        |
-| G4  | A change is done when the gate is green and every unchecked step named                   | `odoo-tests`                 |
-| G5  | No demo or roadmap content in production                                                 | `demo-vs-production-honesty` |
-| G6  | Claude and Codex follow the same rules in `AGENTS.md`                                    | this skill                   |
-| G7  | Once there is a Paperclip project: ticket, worktree, review in a separate lane, approval | `paperclip`                  |
+| No. | Principle                                                                 | Where        |
+| --- | ------------------------------------------------------------------------- | ------------ |
+| G1  | The addon follows Odoo 20.0, every term is translated                     | `odoo-addon` |
+| G2  | OCA code changes only in its fork, the pin is raised here                 | `odoo-addon` |
+| G3  | Gates as code, baselines only shrink                                      | `odoo-tests` |
+| G4  | A change is done when the gate is green and every unchecked step named    | `odoo-tests` |
+| G5  | Every pull request gets a code review in a separate lane before its merge | `AGENTS.md`  |
+| G6  | Claude and Codex follow the same rules in `AGENTS.md`                     | this skill   |
 
 ## Closing every piece of work
 
 - The gate ran and its result is stated with every step. Red findings are never hidden.
-- The branch is merged or left open with a reason. Nothing uncommitted is left behind.
-- Everything the work created is cleaned up: worktree, merged branches locally and on
-  `oros`, containers, volumes, filestores and build output (`AGENTS.md`, rule Clean up).
+- The review in a separate lane read the diff against `oros/20.0` before the Odoo tests
+  ran, and its findings are fixed, answered or named as left open.
+- Every change to the user interface is shown with screenshots in the summary and in the
+  pull request.
+- The branch is merged or left open with a reason that waits for the operator. Nothing
+  uncommitted is left behind.
+- Everything the work created is cleaned up as `AGENTS.md` says.
