@@ -36,16 +36,16 @@ Both gate scripts exit 0 green, 1 red, 2 environment error. On Windows run them 
 
 ### Branches
 
-`20.0` contains `<upstream>/18.0` in full. Every fix and feature of the addon stays open to
-a pull request on `OpenEMS/odoo-openems`, so it starts from upstream whenever the code
-it changes exists there.
+`20.0` contains `<upstream>/18.0` in full. Every fix and feature of the addon stays open
+to a pull request on `OpenEMS/odoo-openems`, so it starts from upstream whenever the
+code it changes exists there.
 
 - A change that applies to the code of `<upstream>/18.0` starts on `fix/<name>` or
-  `feature/<name>`, cut from `<upstream>/18.0`. This upstream branch holds only that change
-  and its tests, in the code style of upstream and with its terms in `openems/i18n`. It
-  never merges `<fork>/20.0` or any other code of the fork. Once the integration branch
-  has merged it, its commits are never rebased or squashed, so that upstream and the
-  fork receive the same commits.
+  `feature/<name>`, cut from `<upstream>/18.0`. This upstream branch holds only that
+  change and its tests, in the code style of upstream and with its terms in
+  `openems/i18n`. It never merges `<fork>/20.0` or any other code of the fork. Once the
+  integration branch has merged it, its commits are never rebased or squashed, so that
+  upstream and the fork receive the same commits.
 - The integration branch `fix/<name>-20.0`, cut from `<fork>/20.0`, merges the upstream
   branch and brings the change into the fork. It resolves the conflicts with the code of
   the fork, ports the change to Odoo 20.0, raises the manifest version with the
@@ -101,9 +101,9 @@ it changes exists there.
   other sessions share the checkout, and never touch their uncommitted changes.
 - Clean up as soon as the work is done, at the latest right after the pull request is
   merged or the work is dropped: remove your worktree with `git worktree remove`, delete
-  your merged branches locally and on `<fork>` except an upstream branch that upstream has
-  not yet merged or declined, and remove every container, volume, filestore and build
-  output that the work created. After a gate run
+  your merged branches locally and on `<fork>` except an upstream branch that upstream
+  has not yet merged or declined, and remove every container, volume, filestore and
+  build output that the work created. After a gate run
   `docker ps -a --filter label=openems-odoo.gate` is empty. Keep only what the next run
   reuses: the caches under `%LOCALAPPDATA%\odoo-20.0` and the PostgreSQL image of the
   gate. Nothing of the work may be left for the operator to clean up. This is the one

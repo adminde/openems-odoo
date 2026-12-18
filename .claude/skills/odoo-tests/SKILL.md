@@ -32,8 +32,8 @@ step, also after a red one, or only the steps named
 `tools/gates/oca-addons.json` at its pin. Without network it stands on not checked.
 
 `python tools/gates/odoo_tests.py` runs once, on the final state of the branch:
-everything committed and the newest `<fork>/20.0` merged. It refuses any other state. From
-the diff against `<fork>/20.0` it tests nothing (only files outside the addon) or
+everything committed and the newest `<fork>/20.0` merged. It refuses any other state.
+From the diff against `<fork>/20.0` it tests nothing (only files outside the addon) or
 `openems` (the addon, the requirements, `checklog-odoo.cfg` or `tools/gates/` changed).
 Its first lines name the addons and the reason. It takes several minutes, so start it in
 the background. While developing, `--addons openems` tests on any state.
@@ -55,9 +55,9 @@ The order stands in `AGENTS.md`, section Always. It keeps the long gate to one r
 2. `python tools/gates/check.py` green on that commit. A change that touches only
    documentation, agent rules, comments or message texts runs pre-commit instead, plus
    `python tools/gates/check.py manifests` when it touches `tools/gates/`.
-3. A code review in a separate lane reads the diff against `<fork>/20.0` and reports each
-   finding on its own (`AGENTS.md`). Fix its findings and run `check.py` green again.
-   Green gates are not enough for the merge without this review.
+3. A code review in a separate lane reads the diff against `<fork>/20.0` and reports
+   each finding on its own (`AGENTS.md`). Fix its findings and run `check.py` green
+   again. Green gates are not enough for the merge without this review.
 4. Start `python tools/gates/odoo_tests.py` in the background. Never run it on an
    intermediate state, and never again for the same state.
 5. When it is red, read its summary and, when that is not enough,
@@ -77,8 +77,8 @@ The order stands in `AGENTS.md`, section Always. It keeps the long gate to one r
   that relies on a newer fork, raise the pin in `tools/gates/oca-addons.json`.
 - **The OpenEMS backend.** No run starts it. A change of what it reads or writes needs a
   test against a running backend.
-- **The upstream branch.** A branch cut from `<upstream>/18.0` has no gate. Its change is
-  checked on the integration branch `<branch>-20.0`.
+- **The upstream branch.** A branch cut from `<upstream>/18.0` has no gate. Its change
+  is checked on the integration branch `<branch>-20.0`.
 
 ## New invariant
 

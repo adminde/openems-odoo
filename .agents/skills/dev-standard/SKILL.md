@@ -25,12 +25,13 @@ Answer these questions in the first status message. No code without these answer
 4. **Which gate proves it?** `tools/gates/check.py` and `tools/gates/odoo_tests.py`. If
    no step covers the new invariant, the gate is part of the work.
 5. **Branch?** Nobody works on `20.0` directly. A change that applies to the code of
-   `<upstream>/18.0` starts on `feature/<name>` or `fix/<name>` from `<upstream>/18.0` and
-   reaches the fork through an integration branch `<branch>-20.0` from `<fork>/20.0`. A
-   change that builds only on code of the fork starts on `feature/<name>`, `fix/<name>`
-   or `chore/<name>` from `<fork>/20.0` (`AGENTS.md`, section Branches). Work in a
-   worktree of the main checkout when other sessions share it, never in a clone. When
-   others have open changes, stage only your own files one by one.
+   `<upstream>/18.0` starts on `feature/<name>` or `fix/<name>` from `<upstream>/18.0`
+   and reaches the fork through an integration branch `<branch>-20.0` from
+   `<fork>/20.0`. A change that builds only on code of the fork starts on
+   `feature/<name>`, `fix/<name>` or `chore/<name>` from `<fork>/20.0` (`AGENTS.md`,
+   section Branches). Work in a worktree of the main checkout when other sessions share
+   it, never in a clone. When others have open changes, stage only your own files one by
+   one.
 6. **Process?** Work runs in sessions of Claude Code and Codex. Delegated tasks name the
    skill of the field and the rules that apply.
 
@@ -48,8 +49,8 @@ Answer these questions in the first status message. No code without these answer
 ## Closing every piece of work
 
 - The gate ran and its result is stated with every step. Red findings are never hidden.
-- The review in a separate lane read the diff against `<fork>/20.0` before the Odoo tests
-  ran, and its findings are fixed, answered or named as left open.
+- The review in a separate lane read the diff against `<fork>/20.0` before the Odoo
+  tests ran, and its findings are fixed, answered or named as left open.
 - Every change to the user interface is shown with screenshots in the summary and in the
   pull request.
 - The branch is merged or left open with a reason that waits for the operator. Nothing

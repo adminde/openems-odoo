@@ -46,12 +46,12 @@ stand in `tools/gates/baselines/manifests.txt`, which does not exist while there
 none. A line leaves the file in the commit that fixes it, and the step turns red on a
 new finding as well as on a fixed one that is still listed.
 
-`odoo_tests.py` needs the local Odoo 20.0 test environment, which `python
-tools/gates/odoo_test_env.py` sets up and checks on a second run. It needs uv and
-Docker, clones Odoo 20.0 into `%LOCALAPPDATA%\odoo-20.0\odoo-20.0-test` with a Python
-3.12 venv beside it and pulls the PostgreSQL image. This is the environment that the
-other Odoo 20.0 repositories set up as well. The gate finds the environment there and
-sets no variable in the user environment. `ODOO20_TEST_PYTHON` and
+`odoo_tests.py` needs the local Odoo 20.0 test environment, which
+`python tools/gates/odoo_test_env.py` sets up and checks on a second run. It needs uv
+and Docker, clones Odoo 20.0 into `%LOCALAPPDATA%\odoo-20.0\odoo-20.0-test` with a
+Python 3.12 venv beside it and pulls the PostgreSQL image. This is the environment that
+the other Odoo 20.0 repositories set up as well. The gate finds the environment there
+and sets no variable in the user environment. `ODOO20_TEST_PYTHON` and
 `ODOO20_TEST_ADDONS_PATH` point it to another one when they are set. Without an
 environment the tests are not checked, which is never green. For every run it starts a
 PostgreSQL container on a free port of `127.0.0.1` with its data in memory and removes
