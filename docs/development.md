@@ -69,10 +69,12 @@ It fails on every untracked file, so add new files to git or to `.gitignore` bef
 
 `check.py` green before every commit and `odoo_tests.py` green once on the final state
 of the branch, after the newest `oros/20.0` is merged, are the binding gate. A red
-`20.0` is fixed first. GitHub Actions are not used. A change reaches `20.0` only through
-a pull request, merged as a merge commit while both are green on its newest commit. An
-upstream branch cut from `origin/18.0` has no gate. Its change is checked on the
-integration branch (`AGENTS.md`, section Branches).
+`20.0` is fixed first. GitHub Actions are not used. Between the two a code review in a
+separate lane reads the diff, so that its fixes come before the one run of the Odoo
+tests (`AGENTS.md`, section Always). A change reaches `20.0` only through a pull
+request, merged as a merge commit while both are green on its newest commit and after
+that review. An upstream branch cut from `origin/18.0` has no gate. Its change is
+checked on the integration branch (`AGENTS.md`, section Branches).
 
 ## Tests
 

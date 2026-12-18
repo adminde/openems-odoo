@@ -1,7 +1,0 @@
-interface:
-  display_name: "Development through Paperclip"
-  short_description:
-    "Tickets, roles, one worktree per ticket, review and approval in Paperclip"
-  default_prompt:
-    "Use $paperclip whenever development work is planned, assigned, reviewed or finished
-    through Paperclip, or inside a Paperclip run."

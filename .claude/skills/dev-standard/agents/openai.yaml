@@ -1,7 +1,6 @@
 interface:
   display_name: "Development standard"
-  short_description:
-    "Principles and checklist for all work in the repositories of the house"
+  short_description: "Questions and checks for every piece of work in openems-odoo"
   default_prompt:
-    "Use $dev-standard before changing code, UI, structure, CI or delivery in a
-    repository of the house."
+    "Use $dev-standard before changing the addon, the gate, the tests or the agent rules
+    of openems-odoo."

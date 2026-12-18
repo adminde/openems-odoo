@@ -3,8 +3,9 @@ name: odoo-tests
 description:
   Run and judge the gate and the tests of openems-odoo. Covers tools/gates/check.py and
   odoo_tests.py, the local Odoo 20.0 test environment and what no run checks (Hoot
-  tests). Use before every push, for "test", "tests", "gate", "verify", "tour", "Hoot",
-  "checklog", "pre-commit failed".
+  tests), and the order of gate and review before a pull request. Use before every push
+  and merge, for "test", "tests", "gate", "verify", "review", "pull request", "merge",
+  "tour", "Hoot", "checklog", "pre-commit failed".
 ---
 
 # Gate and tests
@@ -48,18 +49,23 @@ not checked.
 
 ## Before the pull request
 
-1. `python tools/gates/check.py` green on the last commit. A change that touches only
+The order stands in `AGENTS.md`, section Always. It keeps the long gate to one run.
+
+1. Commit everything and merge the newest `oros/20.0`.
+2. `python tools/gates/check.py` green on that commit. A change that touches only
    documentation, agent rules, comments or message texts runs pre-commit instead, plus
    `python tools/gates/check.py manifests` when it touches `tools/gates/`.
-2. Commit everything, merge the newest `oros/20.0`, then start
-   `python tools/gates/odoo_tests.py` in the background. Never run it on an intermediate
-   state, and never again for the same state.
-3. When it is red, read its summary and, when that is not enough,
+3. A code review in a separate lane reads the diff against `oros/20.0` and reports each
+   finding on its own (`AGENTS.md`). Fix its findings and run `check.py` green again.
+   Green gates are not enough for the merge without this review.
+4. Start `python tools/gates/odoo_tests.py` in the background. Never run it on an
+   intermediate state, and never again for the same state.
+5. When it is red, read its summary and, when that is not enough,
    `tools/gates/odoo-tests.log`. Red are failed tests outside
    `tools/gates/baselines/odoo-tests.txt`, every `ERROR` or `CRITICAL` line and every
    warning of this repository. Warnings of the dependencies are listed and stay green. A
    test that expects a warning captures it with `assertLogs`.
-4. A test that fails on unchanged `20.0` as well goes into the baseline, with the
+6. A test that fails on unchanged `20.0` as well goes into the baseline, with the
    operator's OK, as `<addon> <Class.method>`. A listed test that passes again turns the
    run red until its line is removed.
 
@@ -73,6 +79,11 @@ not checked.
   test against a running backend.
 - **The upstream branch.** A branch cut from `origin/18.0` has no gate. Its change is
   checked on the integration branch `<branch>-20.0`.
+
+## New invariant
+
+Write the test or the gate step, show it red once with a deliberate violation, then
+green. Say both results in the report.
 
 ## When the gate is red
 
@@ -88,4 +99,5 @@ merged.
 
 Say which steps ran and which were not checked, which addons the tests covered and why,
 and the commit. "Hoot tests unchecked" is a required line when the change touches
-JavaScript.
+JavaScript. The pull request adds the result of the review, and screenshots when the
+change touches the user interface.

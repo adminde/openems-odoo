@@ -16,8 +16,8 @@ deploys and which is the default branch on GitHub. The remote `oros` is
 | [.agents/rules.md](.agents/rules.md)       | Development standard for agents, always |
 | [docs/development.md](docs/development.md) | Setup, gate, tests, translations        |
 
-Skills in `.agents/skills/`: `odoo-addon` and `odoo-tests` for this repository, the
-others for the development standard in [.agents/rules.md](.agents/rules.md).
+Skills in `.agents/skills/`: `dev-standard` as the entry point for every piece of work,
+`odoo-addon` for changes of the addon and `odoo-tests` for the gate and the tests.
 
 ### Commands
 
@@ -77,25 +77,38 @@ it changes exists there.
   touches only documentation, agent rules, comments or message texts runs pre-commit
   instead, plus `python tools/gates/check.py manifests` when it touches `tools/gates/`.
 - Say which checks ran and which were not checked, Hoot tests above all.
+- Show every change to the user interface with screenshots: in every summary of finished
+  work and above all in the pull request.
 - Start each piece of work on the branch the section Branches names, and bring it into
   `20.0` only through a pull request on `oros-energy/openems-odoo`, never by a local
-  merge into `20.0` or a push to it. Before the pull request, commit everything and
-  merge the newest `oros/20.0` into the branch the pull request comes from, since other
-  sessions merge in between. Only then run `odoo_tests.py`, which refuses any other
-  state. The description of the pull request states the result of each step of
-  `check.py` and of `odoo_tests.py`, the addons it tested and why, and the commit they
-  ran on. When `20.0` moves on before the merge, merge it again and run `odoo_tests.py`
-  again. A pull request is merged as a merge commit
-  (`gh pr merge --merge --delete-branch`) and only while both are green on its newest
-  commit, run by an agent, since there is no CI. Use a worktree of your own when other
-  sessions share the checkout, and never touch their uncommitted changes.
+  merge into `20.0` or a push to it. Before the pull request, commit everything, merge
+  the newest `oros/20.0` into the branch the pull request comes from, since other
+  sessions merge in between, and run `check.py` until it is green. Then a code review in
+  a separate lane reads the diff against `oros/20.0`: `/code-review` or a fresh subagent
+  in Claude Code, also for a change made in Codex, never the session that wrote the
+  change. Its findings are fixed with `check.py` green again, and only then
+  `odoo_tests.py` runs, which refuses any state that is not committed and up to date.
+  This order keeps the long gate to one run. The review reports each finding on its own
+  with its severity, the file and line, the failure it causes and a suggested fix, so
+  that any finding can later become a task of its own. The pull request states the
+  result of the review, and every finding is fixed, answered or named as left open. The
+  description of the pull request also states the result of each step of `check.py` and
+  of `odoo_tests.py`, the addons it tested and why, and the commit they ran on. When
+  `20.0` moves on before the merge, merge it again and run `odoo_tests.py` again. A pull
+  request is merged as a merge commit (`gh pr merge --merge --delete-branch`) and only
+  while both gates are green on its newest commit, run by an agent, since there is no
+  CI, and after that review. Use a worktree of the main checkout, never a clone, when
+  other sessions share the checkout, and never touch their uncommitted changes.
 - Clean up as soon as the work is done, at the latest right after the pull request is
-  merged: remove your worktree, delete your merged branches locally and on `oros` except
-  an upstream branch that upstream has not yet merged or declined, and remove every
-  container, volume, filestore and build output that the work created. After a gate run
+  merged or the work is dropped: remove your worktree with `git worktree remove`, delete
+  your merged branches locally and on `oros` except an upstream branch that upstream has
+  not yet merged or declined, and remove every container, volume, filestore and build
+  output that the work created. After a gate run
   `docker ps -a --filter label=openems-odoo.gate` is empty. Keep only what the next run
   reuses: the caches under `%LOCALAPPDATA%\oros-odoo` and the PostgreSQL image of the
-  gate. Nothing of the work may be left for the operator to clean up.
+  gate. Nothing of the work may be left for the operator to clean up. This is the one
+  place that says what cleaning up means. The skills and the development standard point
+  here.
 - Write commit messages as one English sentence in the imperative, for example
   `Keep the API key of a device when its user is archived`. Published history is never
   rewritten, its older German messages stay.
@@ -106,7 +119,6 @@ it changes exists there.
 ### Ask first
 
 - Committing, pushing, opening a pull request and merging it.
-- Offering a branch to `OpenEMS/odoo-openems`.
 - Changing a pin or a source in `tools/gates/oca-addons.json`.
 - Renaming or removing a model, a field, an XML id or a column of `openems.device`. They
   are contracts with the OpenEMS backend and with `oros-energy/oros-odoo`.
@@ -118,6 +130,8 @@ it changes exists there.
   session notes. Only architecture and development documentation belongs here.
 - Write hostnames, IP addresses, ports of real servers or secrets into repository files.
 - Push to `origin` or `adminde`.
+- Offer a branch to `OpenEMS/odoo-openems` yourself. Only the operator does that, since
+  a pull request there notifies people outside the company.
 - Change OCA addon code here. Change it in its fork and raise the pin.
 - Edit mail templates in the Odoo web editor. Every upgrade rewrites them from XML.
 - Write `groups_id` outside an upstream branch. Users carry their groups in `group_ids`

@@ -1,7 +1,0 @@
-interface:
-  display_name: "Gates"
-  short_description: "check.py, odoo_tests.py, ratchets and the git flow"
-  default_prompt:
-    "Use $gates before merging: run tools/gates/check.py and, once on the final state,
-    tools/gates/odoo_tests.py, keep baselines shrinking, follow the feature-branch and
-    --no-ff flow."

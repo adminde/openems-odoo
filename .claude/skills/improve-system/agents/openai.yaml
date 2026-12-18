@@ -1,7 +1,0 @@
-interface:
-  display_name: "Improve System"
-  short_description:
-    "Check the agent environment from the sessions, proposals for the rule package"
-  default_prompt:
-    "Use $improve-system to review recent sessions and the agent setup, report evidenced
-    findings, and propose changes only through the rule package."
