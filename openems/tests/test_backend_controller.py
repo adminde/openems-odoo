@@ -182,7 +182,7 @@ class TestBackendController(HttpCase):
         self.assertEqual(result[empty.name]["producttype"], "")
 
     def test_latest_setup_protocol_company(self):
-        company = self.env["res.partner"].create({"name": "Oros Test GmbH"})
+        company = self.env["res.partner"].create({"name": "DEMO Test GmbH"})
         employee = self.env["res.partner"].create(
             {"name": "Erika Muster", "parent_id": company.id}
         )
@@ -199,7 +199,7 @@ class TestBackendController(HttpCase):
             {"external_uid": "external-manager", "edge_name": self.device.name},
         )
         self.assertNotIn("company", result["customer"])
-        self.assertEqual(result["location"]["company"]["name"], "Oros Test GmbH")
+        self.assertEqual(result["location"]["company"]["name"], "DEMO Test GmbH")
 
     def test_setup_protocol_mail_attaches_pdf(self):
         installer = self.env["res.partner"].create(

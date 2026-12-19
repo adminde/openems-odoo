@@ -3,8 +3,8 @@
 
 Installs the dependencies into a fresh database of the local Odoo 20.0 test environment,
 then the addons to test with --test-enable. Without options it runs on the final state of
-the branch only: a clean working tree that contains the newest oros/20.0. The diff
-against oros/20.0 decides what it tests:
+the branch only: a clean working tree that contains the newest base branch, the
+upstream of the local branch 20.0. The diff against it decides what it tests:
 
   nothing          only files outside the addons, for example documentation
   some addons      the changed addons
@@ -46,7 +46,9 @@ from common import (
     SERIES,
     VERDICTS,
     Unavailable,
+    base,
     commit_state,
+    fetch_base,
     git,
     manifestoo,
     own_addons,
@@ -56,8 +58,6 @@ from common import (
     write_report,
 )
 
-REMOTE = "oros"
-BASE = f"{REMOTE}/{SERIES}"
 BASELINE = GATES / "baselines" / "odoo-tests.txt"
 LOG = GATES / "odoo-tests.log"
 # Changes that reach every addon: what gets installed, how the log is judged and how the
@@ -86,13 +86,13 @@ class Record(SimpleNamespace):
 def final_state():
     """None on the final state of the branch, else the reason why it is not."""
     try:
-        git("fetch", "-q", REMOTE, SERIES)
+        upstream = fetch_base()
     except Unavailable as exc:
-        return f"{BASE} cannot be fetched: {exc}"
+        return f"the base branch cannot be fetched: {exc}"
     if commit_state()[1]:
         return "the working tree has uncommitted or untracked changes, commit them first"
-    if run(["git", "merge-base", "--is-ancestor", BASE, "HEAD"]).returncode != 0:
-        return f"the branch does not contain the newest {BASE}, merge it first"
+    if run(["git", "merge-base", "--is-ancestor", upstream, "HEAD"]).returncode != 0:
+        return f"the branch does not contain the newest {upstream}, merge it first"
     return None
 
 
@@ -104,14 +104,15 @@ def scope(args, mine):
         if unknown:
             raise Unavailable(f"no addon of this repository: {', '.join(unknown)}")
         return sorted(names), "named with --addons"
-    changed = git("diff", "--name-only", f"{BASE}...HEAD").split()
+    upstream = base()[2]
+    changed = git("diff", "--name-only", f"{upstream}...HEAD").split()
     reach = sorted({f for f in changed if f.startswith(EVERYTHING)})
     if reach:
         more = " and more" if len(reach) > 5 else ""
         return mine, f"changed {', '.join(reach[:5])}{more}"
     touched = sorted({f.split("/")[0] for f in changed} & set(mine))
     if not touched:
-        return [], f"no addon changed against {BASE}"
+        return [], f"no addon changed against {upstream}"
     return touched, f"changed {', '.join(touched)}"
 
 
@@ -145,9 +146,9 @@ def remove_tree(path):
 
 @contextmanager
 def one_run_at_a_time():
-    """Lets one run at a time use the venv, which all worktrees and the Odoo tests of
-    oros-odoo share. The lock holds the process id, so the lock of a killed run does not
-    block."""
+    """Lets one run at a time use the venv, which all worktrees and the Odoo tests of the
+    other Odoo repositories share. The lock holds the process id, so the lock of a killed
+    run does not block."""
     GATE_CACHE.mkdir(parents=True, exist_ok=True)
     lock = GATE_CACHE / "odoo-tests.lock"
     waiting = False

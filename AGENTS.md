@@ -5,10 +5,11 @@ devices (edges) with their API keys, users and roles, the registration of users 
 setup protocol. The OpenEMS backend reads and writes its data through XML-RPC and reads
 the table `openems_device` directly.
 
-The addon runs on Odoo 20.0 on the branch `20.0`, which `oros-energy/oros-odoo` pins and
-deploys and which is the default branch on GitHub. The remote `oros` is
-`oros-energy/openems-odoo`, where all work goes. `origin` is the upstream
-`OpenEMS/odoo-openems` on Odoo 18.0 and `adminde` a personal fork, never push to either.
+The addon runs on Odoo 20.0 on the branch `20.0`, which the Odoo repositories that use
+it pin and deploy and which is the default branch on GitHub. `<fork>` stands for the
+remote of the fork where all work goes, the one the local branch `20.0` tracks, and
+`<upstream>` for the remote of `OpenEMS/odoo-openems` on Odoo 18.0, whatever they are
+called in a checkout. Push only to `<fork>`.
 
 | Read                                       | When                                    |
 | ------------------------------------------ | --------------------------------------- |
@@ -31,32 +32,31 @@ Both gate scripts exit 0 green, 1 red, 2 environment error. On Windows run them 
 `py` when the Python of the Microsoft Store comes first on PATH, which they refuse.
 `check.py` runs single steps by name. `odoo_tests.py` needs the local test environment
 (`docs/development.md`, section Gates), tests the addon when the diff against
-`oros/20.0` reaches it and takes several minutes, so run it in the background.
+`<fork>/20.0` reaches it and takes several minutes, so run it in the background.
 
 ### Branches
 
-`20.0` contains `origin/18.0` in full. Every fix and feature of the addon stays open to
-a pull request on `OpenEMS/odoo-openems`, so it starts from upstream whenever the code
-it changes exists there.
+`20.0` contains `<upstream>/18.0` in full. Every fix and feature of the addon stays open
+to a pull request on `OpenEMS/odoo-openems`, so it starts from upstream whenever the
+code it changes exists there.
 
-- A change that applies to the code of `origin/18.0` starts on `fix/<name>` or
-  `feature/<name>`, cut from `origin/18.0`. This upstream branch holds only that change
-  and its tests, in the code style of upstream and with its terms in `openems/i18n`. It
-  never merges `oros/20.0` or any other code of the fork. Once the integration branch
-  has merged it, its commits are never rebased or squashed, so that upstream and the
-  fork receive the same commits.
-- The integration branch `fix/<name>-20.0`, cut from `oros/20.0`, merges the upstream
+- A change that applies to the code of `<upstream>/18.0` starts on `fix/<name>` or
+  `feature/<name>`, cut from `<upstream>/18.0`. This upstream branch holds only that
+  change and its tests, in the code style of upstream and with its terms in
+  `openems/i18n`. It never merges `<fork>/20.0` or any other code of the fork. Once the
+  integration branch has merged it, its commits are never rebased or squashed, so that
+  upstream and the fork receive the same commits.
+- The integration branch `fix/<name>-20.0`, cut from `<fork>/20.0`, merges the upstream
   branch and brings the change into the fork. It resolves the conflicts with the code of
   the fork, ports the change to Odoo 20.0, raises the manifest version with the
   migration script and runs the gate, since upstream has neither the versions of the
   fork nor the gate.
 - A change that builds only on code of the fork, such as the brands, the port to Odoo
   20.0, the gate, the agent rules or the documentation, starts on `feature/<name>`,
-  `fix/<name>` or `chore/<name>` cut from `oros/20.0`.
-- The upstream branch is pushed to `oros` and stays there until upstream has merged or
-  declined it. Upstream takes pull requests only from a fork on GitHub, and
-  `oros-energy/openems-odoo` is not one, so offering the branch upstream is up to the
-  operator.
+  `fix/<name>` or `chore/<name>` cut from `<fork>/20.0`.
+- The upstream branch is pushed to `<fork>` and stays there until upstream has merged or
+  declined it. Upstream takes pull requests only from a fork on GitHub, so where
+  `<fork>` is none, offering the branch upstream is up to the operator.
 
 ### Always
 
@@ -80,32 +80,32 @@ it changes exists there.
 - Show every change to the user interface with screenshots: in every summary of finished
   work and above all in the pull request.
 - Start each piece of work on the branch the section Branches names, and bring it into
-  `20.0` only through a pull request on `oros-energy/openems-odoo`, never by a local
-  merge into `20.0` or a push to it. Before the pull request, commit everything, merge
-  the newest `oros/20.0` into the branch the pull request comes from, since other
-  sessions merge in between, and run `check.py` until it is green. Then a code review in
-  a separate lane reads the diff against `oros/20.0`: `/code-review` or a fresh subagent
-  in Claude Code, also for a change made in Codex, never the session that wrote the
-  change. Its findings are fixed with `check.py` green again, and only then
-  `odoo_tests.py` runs, which refuses any state that is not committed and up to date.
-  This order keeps the long gate to one run. The review reports each finding on its own
-  with its severity, the file and line, the failure it causes and a suggested fix, so
-  that any finding can later become a task of its own. The pull request states the
-  result of the review, and every finding is fixed, answered or named as left open. The
-  description of the pull request also states the result of each step of `check.py` and
-  of `odoo_tests.py`, the addons it tested and why, and the commit they ran on. When
-  `20.0` moves on before the merge, merge it again and run `odoo_tests.py` again. A pull
+  `20.0` only through a pull request on `<fork>`, never by a local merge into `20.0` or
+  a push to it. Before the pull request, commit everything, merge the newest
+  `<fork>/20.0` into the branch the pull request comes from, since other sessions merge
+  in between, and run `check.py` until it is green. Then a code review in a separate
+  lane reads the diff against `<fork>/20.0`: `/code-review` or a fresh subagent in
+  Claude Code, also for a change made in Codex, never the session that wrote the change.
+  Its findings are fixed with `check.py` green again, and only then `odoo_tests.py`
+  runs, which refuses any state that is not committed and up to date. This order keeps
+  the long gate to one run. The review reports each finding on its own with its
+  severity, the file and line, the failure it causes and a suggested fix, so that any
+  finding can later become a task of its own. The pull request states the result of the
+  review, and every finding is fixed, answered or named as left open. The description of
+  the pull request also states the result of each step of `check.py` and of
+  `odoo_tests.py`, the addons it tested and why, and the commit they ran on. When `20.0`
+  moves on before the merge, merge it again and run `odoo_tests.py` again. A pull
   request is merged as a merge commit (`gh pr merge --merge --delete-branch`) and only
   while both gates are green on its newest commit, run by an agent, since there is no
   CI, and after that review. Use a worktree of the main checkout, never a clone, when
   other sessions share the checkout, and never touch their uncommitted changes.
 - Clean up as soon as the work is done, at the latest right after the pull request is
   merged or the work is dropped: remove your worktree with `git worktree remove`, delete
-  your merged branches locally and on `oros` except an upstream branch that upstream has
-  not yet merged or declined, and remove every container, volume, filestore and build
-  output that the work created. After a gate run
+  your merged branches locally and on `<fork>` except an upstream branch that upstream
+  has not yet merged or declined, and remove every container, volume, filestore and
+  build output that the work created. After a gate run
   `docker ps -a --filter label=openems-odoo.gate` is empty. Keep only what the next run
-  reuses: the caches under `%LOCALAPPDATA%\oros-odoo` and the PostgreSQL image of the
+  reuses: the caches under `%LOCALAPPDATA%\odoo-20.0` and the PostgreSQL image of the
   gate. Nothing of the work may be left for the operator to clean up. This is the one
   place that says what cleaning up means. The skills and the development standard point
   here.
@@ -121,7 +121,8 @@ it changes exists there.
 - Committing, pushing, opening a pull request and merging it.
 - Changing a pin or a source in `tools/gates/oca-addons.json`.
 - Renaming or removing a model, a field, an XML id or a column of `openems.device`. They
-  are contracts with the OpenEMS backend and with `oros-energy/oros-odoo`.
+  are contracts with the OpenEMS backend and with the Odoo repositories that use the
+  addon.
 - Adding or removing a dependency of the addon.
 
 ### Never
@@ -129,7 +130,7 @@ it changes exists there.
 - Commit working documents to the repository: drafts, plans, step lists, status notes,
   session notes. Only architecture and development documentation belongs here.
 - Write hostnames, IP addresses, ports of real servers or secrets into repository files.
-- Push to `origin` or `adminde`.
+- Push to any remote other than `<fork>`.
 - Offer a branch to `OpenEMS/odoo-openems` yourself. Only the operator does that, since
   a pull request there notifies people outside the company.
 - Change OCA addon code here. Change it in its fork and raise the pin.
